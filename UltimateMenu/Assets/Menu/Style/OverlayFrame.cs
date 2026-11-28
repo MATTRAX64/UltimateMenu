@@ -1,3 +1,5 @@
+// Provides a shared frame for drawing desktop overlays.
+
 using UnityEngine;
 
 namespace UltimateMenu
@@ -8,6 +10,7 @@ namespace UltimateMenu
         Texture2D _texture;
         GUIStyle _style;
         int _radius=-1, _thickness=-1;
+        // Draws the overlay frame using the requested rounding, width and color.
         internal void Draw(Rect rect,float rounding,float width,Color color)
         {
             int radius=Mathf.Max(0,Mathf.RoundToInt(rounding));

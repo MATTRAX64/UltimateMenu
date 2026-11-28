@@ -1,9 +1,11 @@
+// Starts the plugin, initializes its modules and checks for new releases.
+
 using BepInEx;using BepInEx.Logging;using HarmonyLib;using UltimateMenu;using System;using System.Linq;using System.Reflection;using UnityEngine;
 using UnityEngine.Networking;
 using System.Collections;
 namespace UltimateMenu
 {
-    [BepInPlugin("com.mattrax.ultimatemenu", "UltimateMenu", "1.8.90")]
+    [BepInPlugin("com.mattrax.ultimatemenu", "UltimateMenu", "1.8.99")]
     public class Log : BaseUnityPlugin
     {
         public static Log Instance { get; private set; }
@@ -19,6 +21,7 @@ namespace UltimateMenu
         static Version _releaseVersion;
         public static string DownloadStatusKey { get; private set; } = "";
         public static bool CanDownload => ReleaseStatusKey == "Release.Update" && _releaseAsset != null && DownloadStatusKey != "Release.Downloading" && DownloadStatusKey != "Release.Restart";
+        // Initializes shared services before registering the menu and optional modules.
         void Awake()
         {
             Instance = this; _log = Logger;

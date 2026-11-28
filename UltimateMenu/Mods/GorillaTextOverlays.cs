@@ -1,3 +1,5 @@
+// Stores text overlay settings and draws overlays in the desktop view.
+
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -89,6 +91,7 @@ namespace UltimateMenu
             b.position=new Vector2(Mathf.Clamp(b.position.x,0,Mathf.Max(0,Screen.width-size.x)),Mathf.Clamp(b.position.y,0,Mathf.Max(0,Screen.height-size.y)));
             return new Rect(b.position,size);
         }
+        // Draws the configured text overlays in the desktop view.
         void OnGUI()
         {
             if(!Enabled||Screen.width<=0||Screen.height<=0)return;

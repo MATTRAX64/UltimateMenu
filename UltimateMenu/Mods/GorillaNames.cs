@@ -1,4 +1,6 @@
-﻿#region GorillaNames
+// Manages saved names and applies the selected name in game.
+
+#region GorillaNames
 namespace UltimateMenu
 {
     using UltimateMenu;

@@ -1,4 +1,6 @@
-﻿using System;
+// Draws shared menu controls and keeps their layout consistent.
+
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 namespace UltimateMenu

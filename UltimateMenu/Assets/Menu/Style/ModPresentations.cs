@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+// Supplies the titles, descriptions and icons used to present mods in the menu.
+
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace UltimateMenu

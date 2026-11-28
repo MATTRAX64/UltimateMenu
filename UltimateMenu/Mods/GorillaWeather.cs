@@ -1,3 +1,5 @@
+// Applies the selected time and weather settings to the local scene.
+
 using System;
 using UnityEngine;
 using System.Reflection;
@@ -242,6 +244,7 @@ namespace UltimateMenu
             _ => n
         };
 
+        // Draws the controls for choosing the time and weather.
         void DrawPage(MenuUI ui)
         {
             if (_bdnm == null) { ui.Label(I18n.T("TimeWeather.NotFound"), Theme.Red); return; }

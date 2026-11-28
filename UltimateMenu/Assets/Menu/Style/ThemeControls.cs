@@ -1,3 +1,5 @@
+// Draws controls for changing menu colors and appearance.
+
 using UnityEngine;
 
 namespace UltimateMenu
@@ -29,6 +31,7 @@ namespace UltimateMenu
             if (changed) Theme.SetSimpleColor(color);
         }
 
+        // Draws the brightness control and reads its selected value.
         float VerticalBrightness(Rect rect, float value, Color hue)
         {
             // Draw strips directly: no texture regeneration or camera effect.

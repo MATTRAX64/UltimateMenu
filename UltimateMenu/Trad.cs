@@ -1,3 +1,5 @@
+// Loads the selected language and falls back to English when a translation is missing.
+
 using System;
 using System.Collections.Generic;
 using System.IO;

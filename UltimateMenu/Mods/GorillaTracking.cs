@@ -1,3 +1,5 @@
+// Resolves player rigs and tracking data for the tracking features.
+
 using System;
 using System.Reflection;
 using UnityEngine;
@@ -45,6 +47,7 @@ namespace UltimateMenu
             _system = system;
             return true;
         }
+        // Reads active tracker poses into the buffers supplied by the caller.
         internal int Read(TrackerData[] trackers, uint[] active)
         {
             if (!Initialize()) return 0;

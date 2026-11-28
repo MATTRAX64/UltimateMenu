@@ -1,3 +1,5 @@
+// Applies the audio options selected in the menu.
+
 using System;
 using Photon.Voice.Unity;
 using Photon.Voice.Unity.UtilityScripts;

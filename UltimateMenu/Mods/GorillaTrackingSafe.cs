@@ -1,3 +1,5 @@
+// Applies chest and hip tracker poses to the local avatar and solves the spine pose.
+
 using GorillaLocomotion;
 using HarmonyLib;
 using System;
@@ -171,6 +173,7 @@ namespace UltimateMenu
             return turn * _frameYaw * (trackerRot * FlipCorr) * mount;
         }
 
+        // Starts the countdown before capturing the tracker calibration pose.
         void StartCalibration() => StartCoroutine(CalibrationCountdown());
 
         IEnumerator CalibrationCountdown()

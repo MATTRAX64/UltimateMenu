@@ -1,3 +1,5 @@
+// Detects emoji in labels and provides a Windows fallback for rendering them.
+
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;

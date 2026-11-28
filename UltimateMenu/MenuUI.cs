@@ -1,3 +1,5 @@
+// Manages menu pages, their settings and the desktop and VR menu lifecycle.
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -1048,14 +1050,15 @@ namespace UltimateMenu
             if (_vrMenuTexture == null) return;
             _vrMenuTexture.Release(); Destroy(_vrMenuTexture); _vrMenuTexture = null;
         }
+        // Draws the active menu into the desktop view or the VR render texture.
         void OnGUI()
         {
             var vr = GorillaInterface.Instance;
             bool cast = vr != null && vr.CastRequested;
-            FrostedBackdrop.Request(_visible && !cast && !MenuStyle.FastInterface && !MenuStyle.LegacyGlass);
+            FrostedBackdrop.Request(CrashReporter.Instance?.ConsentPending != true && _visible && !cast && !MenuStyle.FastInterface && !MenuStyle.LegacyGlass);
             bool frozenCast = cast && (vr.FrozenCast || vr.ClosingCast);
             if (!cast) ReleaseVrTexture();
-            if (!_visible && !cast) return;
+            if (!_visible && !cast) { _crashConsentShownAt = -1f; return; }
             if (!_visible && frozenCast) return;
             if (!_visible && Event.current.type != EventType.Layout && Event.current.type != EventType.Repaint) return;
             RenderTexture previousTarget = RenderTexture.active;
@@ -1179,6 +1182,55 @@ namespace UltimateMenu
             vr.PresentBackCast(_vrBackTexture, crop, _rect);
         }
         float _pageTransitionStarted = -100f;
+        float _crashConsentShownAt = -1f;
+        bool? _crashConsentChoice;
+
+        // Presents the reporting choice and enables its buttons after the reading delay.
+        void DrawCrashConsent(float margin, float unit)
+        {
+            float left = _rect.x + margin;
+            float width = _rect.width - 2f * margin;
+            float center = _rect.center.y;
+            GUI.Label(new Rect(left, center - 165f * unit, width, 36f * unit),
+                I18n.T("Crash.ConsentTitle"), UI.Sty(Theme.Text, 18, true, TextAnchor.MiddleCenter));
+            var bodyStyle = new GUIStyle(UI.Sty(Theme.Text, 13, false, TextAnchor.MiddleCenter)) { wordWrap = true };
+            GUI.Label(new Rect(left, center - 120f * unit, width, 68f * unit),
+                I18n.T("Crash.ConsentText"), bodyStyle);
+            GUI.Label(new Rect(left, center - 45f * unit, width, 145f * unit),
+                I18n.T("Crash.ConsentData"), bodyStyle);
+
+            float gap = 12f * unit;
+            float buttonWidth = Mathf.Min(145f * unit, (width - gap) * .5f);
+            var no = new Rect(_rect.center.x - buttonWidth - gap * .5f, center + 111f * unit, buttonWidth, 44f * unit);
+            var yes = new Rect(no.xMax + gap, no.y, buttonWidth, no.height);
+            int radius = Mathf.RoundToInt(18f * unit);
+            if (_crashConsentShownAt < 0f && Event.current.type == EventType.Repaint)
+                _crashConsentShownAt = Time.unscaledTime;
+            float elapsed = _crashConsentShownAt < 0f ? 0f : Time.unscaledTime - _crashConsentShownAt;
+            const float consentDelay = 5f;
+            bool ready = elapsed >= consentDelay;
+            float fade = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - consentDelay) / .38f));
+            var gray = new Color(.10f, .10f, .10f);
+            UI.DrawRounded(no, Color.Lerp(gray, new Color(.72f, .19f, .22f), fade), radius);
+            UI.DrawRounded(yes, Color.Lerp(gray, new Color(.13f, .59f, .32f), fade), radius);
+            var buttonStyle = UI.Sty(Color.Lerp(new Color(.46f, .46f, .46f), Color.white, fade), 14, true, TextAnchor.MiddleCenter);
+            string noText = I18n.T("Crash.ConsentNo"), yesText = I18n.T("Crash.ConsentYes");
+            if (!ready)
+            {
+                GUI.Label(no, noText, buttonStyle);
+                GUI.Label(yes, yesText, buttonStyle);
+                return;
+            }
+            bool decline = ControlButton(no, noText, buttonStyle);
+            bool accept = ControlButton(yes, yesText, buttonStyle);
+            if (decline || accept)
+            {
+                _crashConsentChoice = accept && !decline;
+                NavigateTo(-1);
+            }
+        }
+
+        // Draws onboarding or the selected page and commits the reporting choice on Home.
         void DrawMenu(bool cast)
         {
             if (_rect.width < 10) ComputeRect();
@@ -1227,19 +1279,34 @@ namespace UltimateMenu
             GUI.color = new Color(1f, 1f, 1f, cast ? 1f : Mathf.Clamp01(_animT));
             try
             {
+                var tutorialVr = GorillaInterface.Instance;
+                bool showTutorial = cast && tutorialVr != null && tutorialVr.TutorialActive;
+                var reporter = CrashReporter.Instance;
+                bool showConsent = !showTutorial && reporter?.ConsentPending == true && !_crashConsentChoice.HasValue;
                 int radius = Mathf.RoundToInt(WindowRadius * unit);
                 UI.DrawShadow(_rect, radius, 5f * unit, 0.20f);
                 UI.DrawOutline(_rect, new Color(Theme.Text.r, Theme.Text.g, Theme.Text.b, !MenuStyle.LegacyGlass && !MenuStyle.Light ? .065f : .16f), radius, 1f);
                 Color panelFill = MenuStyle.Panel;
                 if (!MenuStyle.LegacyGlass && !MenuStyle.FastInterface) panelFill.a = MenuStyle.Light ? .37f : .72f;
                 else if (cast) panelFill.a = 1f;
-                if (cast || !FrostedBackdrop.Draw(_rect, panelFill, radius)) UI.DrawGlass(_rect, panelFill, radius, panel: true);
+                if (showConsent)
+                {
+                    panelFill.a = 1f;
+                    UI.DrawRounded(_rect, panelFill, radius);
+                }
+                else if (cast || !FrostedBackdrop.Draw(_rect, panelFill, radius))
+                    UI.DrawGlass(_rect, panelFill, radius, panel: true);
                 GUI.Label(new Rect(_rect.x + margin, _rect.y + 15f * unit, _rect.width - margin * 2f, 32f * unit),
                     Log.PluginName ?? "UltimateMenu", UI.Sty(Theme.Text, 18, true, TextAnchor.MiddleCenter));
 
-                // Premier lancement en VR : le tutoriel remplace le menu jusqu'à ce que le geste soit réussi.
-                var tutorialVr = GorillaInterface.Instance;
-                if (cast && tutorialVr != null && tutorialVr.TutorialActive) { DrawFirstRunTutorial(tutorialVr); return; }
+                if (showTutorial) { DrawFirstRunTutorial(tutorialVr); return; }
+                if (showConsent) { DrawCrashConsent(margin, unit); return; }
+
+                if (_nav == -1 && ev.type == EventType.Repaint && _crashConsentChoice.HasValue && reporter != null)
+                {
+                    reporter.SetEnabled(_crashConsentChoice.Value);
+                    _crashConsentChoice = null;
+                }
 
                 Rect bar = new Rect(_rect.x + margin, _rect.y + 58f * unit, _rect.width - margin * 2f, 44f * unit);
                 UI.DrawGlass(bar, MenuStyle.Surface, Mathf.RoundToInt(22f * unit));
@@ -2161,7 +2228,7 @@ namespace UltimateMenu
             _vrBackdrop.rectTransform.anchoredPosition = new Vector2(
                 panelRect.xMin + (menuRect.center.x - crop.x) / crop.width * panelRect.width,
                 panelRect.yMin + (1f - (menuRect.center.y - crop.y) / crop.height) * panelRect.height);
-            _vrBackdrop.enabled = MenuStyle.LegacyGlass || MenuStyle.FastInterface || _vrFrostMaterial != null;
+            _vrBackdrop.enabled = CrashReporter.Instance?.ConsentPending != true && (MenuStyle.LegacyGlass || MenuStyle.FastInterface || _vrFrostMaterial != null);
             _vrBackdrop.material = !MenuStyle.LegacyGlass && !MenuStyle.FastInterface && _vrFrostMaterial != null ? _vrFrostMaterial : _vrPanelMaterial;
             _vrBackdrop.color = UiColor(new Color(Theme.BG.r, Theme.BG.g, Theme.BG.b, 1f));
             // The window is drawn with radius WindowRadius * scale (UI units); give the backdrop the same corner radius in canvas units, otherwise its smaller corners show behind the window.
@@ -2390,18 +2457,30 @@ namespace UltimateMenu
             catch (Exception e) { Log.Err("GorillaInterface.FindHead", e); }
             if (_playerHead == null) Invoke(nameof(FindHead), 1f);
         }
+        // Positions the VR panel at the configured distance and keeps its rotation stable above the player.
         void UpdateFollow()
         {
             if (_pointerPinned) return;
             if (_playerHead == null) return;
 
-            Vector3 flatForward = _playerHead.forward;
-            flatForward.y = 0f;
-            if (flatForward.sqrMagnitude < 0.001f) flatForward = Vector3.forward;
-            flatForward.Normalize();
+            Vector3 gaze = _playerHead.forward;
+            Vector3 horizontalRight = Vector3.ProjectOnPlane(_playerHead.right, Vector3.up);
+            // The right axis keeps the same heading as the gaze passes over the ceiling.
+            Vector3 heading = horizontalRight.sqrMagnitude >= 0.001f
+                ? Vector3.Cross(horizontalRight.normalized, Vector3.up)
+                : Vector3.ProjectOnPlane(gaze, Vector3.up).normalized;
+            if (heading.sqrMagnitude < 0.001f) heading = Vector3.forward;
 
-            Vector3 desiredPos = _playerHead.position + flatForward * _spawnDistance + Vector3.up * _heightOffset;
-            Quaternion desiredRot = Quaternion.LookRotation(flatForward, Vector3.up);
+            float pitch = Mathf.Atan2(gaze.y, Vector3.Dot(gaze, heading)) * Mathf.Rad2Deg;
+            bool faceGaze = pitch >= 45f;
+            Vector3 forward = faceGaze ? gaze : heading;
+            Vector3 right = Vector3.Cross(Vector3.up, heading);
+            Vector3 panelUp = Vector3.Cross(forward, right);
+            if (panelUp.sqrMagnitude < 0.001f) panelUp = _playerHead.up;
+
+            Vector3 desiredPos = _playerHead.position + forward * _spawnDistance;
+            if (!faceGaze) desiredPos += Vector3.up * _heightOffset;
+            Quaternion desiredRot = Quaternion.LookRotation(forward, panelUp);
 
             if (!_anchored || MenuStyle.FastInterface)
             {

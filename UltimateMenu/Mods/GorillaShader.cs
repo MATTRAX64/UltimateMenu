@@ -1,3 +1,5 @@
+// Applies visual presets, lighting and camera effects.
+
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;

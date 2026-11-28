@@ -1,4 +1,6 @@
-﻿#region CrashReporter
+// Collects automatic crash reports after consent and handles manual reports.
+
+#region CrashReporter
 namespace UltimateMenu
 {
     using System;
@@ -14,7 +16,7 @@ namespace UltimateMenu
     public sealed class CrashReporter : MonoBehaviour
     {
         public static CrashReporter Instance { get; private set; }
-        const string Pref="MUM_CrashReports";
+        const string Pref="MUM_CrashReportsConsent";
         readonly ConcurrentQueue<string> _errors=new ConcurrentQueue<string>();
         string _folder,_session,_lastRecorded="",_token="";
         DateTime _tokenExpiry;
@@ -22,7 +24,9 @@ namespace UltimateMenu
         [Serializable] sealed class Installation { public long id; }
         [Serializable] sealed class AccessToken { public string token; }
         [Serializable] sealed class Issue { public string title,body; }
-        bool _enabled,_sending,_manualOpen;
+        volatile bool _enabled;
+        bool _sending,_manualOpen;
+        internal bool ConsentPending { get; private set; }
         int _manualCategory;
         string _manualText="", _manualStatus="";
         float _nextManualSend;
@@ -34,7 +38,7 @@ namespace UltimateMenu
         [Serializable] public sealed class Report
         {
             public int schema=1;
-            public string id,date,player,modVersion,gameVersion,unityVersion,distribution,runtime,cpu,gpu,os,error,kind;
+            public string id,date,modVersion,gameVersion,unityVersion,distribution,runtime,cpu,gpu,os,error,kind;
             public int cpuThreads,ramMB,vramMB;
         }
         void Awake()
@@ -42,7 +46,9 @@ namespace UltimateMenu
             Instance=this;
             _folder=Path.Combine(ReleaseUpdater.DataFolder,"CrashReports");
             _session=Path.Combine(_folder,"session.json");
-            _enabled=MenuPrefs.GetInt(Pref,1)==1;
+            int choice=MenuPrefs.GetInt(Pref,-1);
+            ConsentPending=choice!=0&&choice!=1;
+            _enabled=choice==1;
             if(_enabled)
             {
                 if(File.Exists(_session))
@@ -57,7 +63,8 @@ namespace UltimateMenu
         }
         public void SetEnabled(bool value)
         {
-            if(value==_enabled)return;
+            if(!ConsentPending&&value==_enabled)return;
+            ConsentPending=false;
             _enabled=value;MenuPrefs.SetInt(Pref,value?1:0);MenuPrefs.Save();
             if(value){Snapshot();_nextSend=0;}
             else {while(_errors.TryDequeue(out _)){};ClearSession();}
@@ -89,6 +96,7 @@ namespace UltimateMenu
             var reporter=Instance;
             if(reporter!=null)reporter.Enqueue(context+"\n"+error);
         }
+        // Filters Unity log events before they enter the report queue.
         void Capture(string condition,string stack,LogType type)
         {
             if(type!=LogType.Exception&&type!=LogType.Error&&type!=LogType.Assert)return;
@@ -130,10 +138,11 @@ namespace UltimateMenu
         {
             string path=BepInEx.Paths.GameRootPath;
             string distribution=path.IndexOf("steamapps",StringComparison.OrdinalIgnoreCase)>=0?"Steam":path.IndexOf("Oculus",StringComparison.OrdinalIgnoreCase)>=0?"Meta/Oculus":"Unknown";
-            return new Report {id=Guid.NewGuid().ToString("N"),date=DateTimeOffset.Now.ToString("O"),player="anonymous",modVersion=Log.PluginVersion,
+            return new Report {id=Guid.NewGuid().ToString("N"),date=DateTimeOffset.Now.ToString("O"),modVersion=Log.PluginVersion,
                 gameVersion=Application.version,unityVersion=Application.unityVersion,distribution=distribution,runtime=XRSettings.loadedDeviceName??"Unknown",
                 cpu=SystemInfo.processorType,cpuThreads=SystemInfo.processorCount,gpu=SystemInfo.graphicsDeviceName,ramMB=SystemInfo.systemMemorySize,vramMB=SystemInfo.graphicsMemorySize,os=SystemInfo.operatingSystem};
         }
+        // Writes the local crash-session snapshot used by the reporter.
         void Snapshot()
         {
             try { Directory.CreateDirectory(_folder);var report=Describe();report.kind="session";report.error=Redact(_lastRecorded);File.WriteAllText(_session,JsonUtility.ToJson(report)); }
@@ -161,6 +170,7 @@ namespace UltimateMenu
             request.SetRequestHeader("Authorization","Bearer "+authentication);
             return request;
         }
+        // Builds and submits a queued crash report or a manual bug report.
         IEnumerator Send(string file, Report manual = null)
         {
             _sending=true;StatusKey="Crash.Sending";
@@ -215,9 +225,8 @@ namespace UltimateMenu
                 }
             }
             if(manual==null&&!_enabled)yield break;
-            string body="Player: "+report.player+"\nDate: "+report.date+"\nUltimateMenu: "+report.modVersion+"\nGame: "+report.gameVersion+"\nUnity: "+report.unityVersion+
-                "\nDistribution: "+report.distribution+"\nVR runtime: "+report.runtime+"\nCPU: "+report.cpu+" ("+report.cpuThreads+" threads)\nGPU: "+report.gpu+
-                "\nRAM: "+report.ramMB+" MB\nVRAM: "+report.vramMB+" MB\nOS: "+report.os+"\nType: "+report.kind+"\n\nError:\n"+report.error;
+            string body="UltimateMenu: "+report.modVersion+"\nCPU: "+report.cpu+" ("+report.cpuThreads+" threads)\nGPU: "+report.gpu+
+                "\nRAM: "+report.ramMB+" MB\nType: "+report.kind+"\n\nError:\n"+Redact(report.error??"");
             var issue=new Issue{title="[Auto report] UltimateMenu "+report.modVersion+" — "+report.kind,body=body};
             if (manual!=null)
             {
@@ -290,7 +299,7 @@ namespace UltimateMenu
         {
             text=Regex.Replace(text,@"-----BEGIN [^-]*PRIVATE KEY-----.*?-----END [^-]*PRIVATE KEY-----","[private key removed]",RegexOptions.Singleline);
             if(text.Length>16000)text=text.Substring(0,16000);
-            text=Regex.Replace(text,@"(?i)[A-Z]:[\\/]Users[\\/][^\\/\s]+",@"C:\Users\[user]");
+            text=Regex.Replace(text,@"(?i)[A-Z]:[\\/]Users[\\/][^\\/\r\n]+(?=[\\/])",@"C:\Users\[user]");
             text=Regex.Replace(text,@"(?i)(?:gh[pousr]_[a-z0-9_]+|github_pat_[a-z0-9_]+)","[token removed]");
             text=Regex.Replace(text,@"(?i)(authorization|password|secret|token)\s*[:=]\s*[^\s,;]+","$1=[removed]");
             return text;

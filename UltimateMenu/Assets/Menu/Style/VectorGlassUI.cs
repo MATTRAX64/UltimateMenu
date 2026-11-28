@@ -1,3 +1,5 @@
+// Loads glass shaders and supplies materials for drawing menu surfaces.
+
 using System;
 using System.IO;
 using UnityEngine;

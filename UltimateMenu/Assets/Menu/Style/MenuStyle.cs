@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+// Provides appearance values and animation state shared by menu pages.
+
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace UltimateMenu

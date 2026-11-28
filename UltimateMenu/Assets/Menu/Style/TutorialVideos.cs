@@ -1,3 +1,5 @@
+// Loads packaged tutorial videos and prepares them for playback in the menu.
+
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -72,6 +74,7 @@ namespace UltimateMenu.Media
             if (_player != null && _prepared && _player.isPlaying && Time.unscaledTime - _lastDraw > .35f) _player.Pause();
         }
 
+        // Selects the tutorial clip and prepares it for the video player.
         bool Load(string kind, string file)
         {
             try

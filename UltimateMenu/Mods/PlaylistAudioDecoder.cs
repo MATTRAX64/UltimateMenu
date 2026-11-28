@@ -1,3 +1,5 @@
+// Decodes local audio files through Windows for playback in Unity.
+
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -67,6 +69,7 @@ namespace UltimateMenu
             return path.StartsWith(@"\\?\", StringComparison.Ordinal) ? path.Substring(4) : path;
         }
 
+        // Decodes the selected file into audio samples before Unity starts playback.
         internal static Track Decode(string path, CancellationToken cancellation)
         {
             Check(MFStartup(0x00020070, 0));

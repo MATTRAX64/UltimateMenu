@@ -1,3 +1,5 @@
+// Controls the desktop camera, its input bindings and keyframe playback.
+
 using UnityEngine;
 using UnityEngine.InputSystem;
 using System;
@@ -286,6 +288,7 @@ namespace UltimateMenu
         string _currentRebindTarget = "";
         public void StartLocalRebind(string t) { waitingRebind = true; _currentRebindTarget = t; }
 
+        // Processes keyboard input while the player is assigning a camera shortcut.
         void HandleRebind()
         {
             var keyboard = Keyboard.current;

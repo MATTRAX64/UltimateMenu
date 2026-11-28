@@ -1,3 +1,5 @@
+// Updates Discord Rich Presence from the current game activity.
+
 using UnityEngine;
 using System;
 using System.IO.Pipes;

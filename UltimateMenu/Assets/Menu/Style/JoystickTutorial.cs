@@ -1,3 +1,5 @@
+// Draws the joystick diagrams and their input feedback for the VR tutorial.
+
 using System.IO;
 using UnityEngine;
 
@@ -41,6 +43,7 @@ namespace UltimateMenu
         }
 
         // ───────────────────────── Réglages : test des sticks + vidéo ─────────────────────────
+        // Displays both joystick diagrams using the current stick positions.
         public void DrawJoystickTutorial(Vector2 left, Vector2 right)
         {
             EnsureTutorialImages();

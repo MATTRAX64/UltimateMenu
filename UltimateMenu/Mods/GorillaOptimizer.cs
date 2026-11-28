@@ -1,4 +1,6 @@
-﻿#region GorillaOptimizer
+// Applies performance settings and tracks frame-rate history for the menu.
+
+#region GorillaOptimizer
 namespace UltimateMenu
 {
     using System.Collections.Generic;

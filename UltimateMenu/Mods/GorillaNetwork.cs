@@ -1,4 +1,6 @@
-﻿using System;
+// Tracks UltimateMenu peers and connects network features that share mod data.
+
+using System;
 using System.Collections.Generic;
 using ExitGames.Client.Photon;
 using Photon.Pun;

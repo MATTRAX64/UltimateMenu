@@ -1,3 +1,5 @@
+// Controls the desktop casting view and its camera lifecycle.
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -111,6 +113,7 @@ namespace UltimateMenu
             else _nextSwitch = Time.unscaledTime + _switchEvery;
         }
 
+        // Starts a casting session and sets up its camera view.
         void BeginCasting()
         {
             _spawning = false; _nextFind = 0f; _nextSpawnTry = 0f;

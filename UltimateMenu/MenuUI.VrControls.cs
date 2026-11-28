@@ -1,4 +1,6 @@
-﻿using System;
+// Maps VR pointer and keyboard input to the menu's IMGUI controls.
+
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
@@ -802,7 +804,7 @@ namespace UltimateMenu
                 if (_frozenMenuTexture != null && _castImage.texture == _frozenMenuTexture) _castImage.texture = _liveMenuTexture;
                 _castImage.color = Color.white;
             }
-            if (_vrBackdrop != null) _vrBackdrop.enabled = MenuStyle.LegacyGlass || MenuStyle.FastInterface || _vrFrostMaterial != null;
+            if (_vrBackdrop != null) _vrBackdrop.enabled = CrashReporter.Instance?.ConsentPending != true && (MenuStyle.LegacyGlass || MenuStyle.FastInterface || _vrFrostMaterial != null);
             if (_frozenMenuTexture != null) { _frozenMenuTexture.Release(); Destroy(_frozenMenuTexture); }
             _frozenMenuTexture = null; _liveMenuTexture = null;
         }

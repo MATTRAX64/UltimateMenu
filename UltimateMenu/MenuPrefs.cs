@@ -1,4 +1,6 @@
-﻿using System;
+// Reads Unity preferences and mirrors menu settings to the portable profile.
+
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -70,6 +72,7 @@ namespace UltimateMenu
             _nextSave = Time.unscaledTime + 2f;
             Save();
         }
+        // Writes changed settings through a temporary file so the saved profile can be replaced as a unit.
         public static void Save()
         {
             PlayerPrefs.Save();

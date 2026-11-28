@@ -1,3 +1,5 @@
+// Manages the in-game mirror and its rendering quality.
+
 using UnityEngine;
 using UnityEngine.SceneManagement;
 

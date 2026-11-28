@@ -1,4 +1,6 @@
-﻿using System;
+// Stores active theme colors and loads saved appearance settings.
+
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 namespace UltimateMenu

@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+// Handles desktop pointer gestures and scrolling.
+
+using UnityEngine;
 
 namespace UltimateMenu
 {

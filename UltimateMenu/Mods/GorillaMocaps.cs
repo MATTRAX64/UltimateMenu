@@ -1,4 +1,6 @@
-﻿#region GorillaMocaps
+// Records player and camera motion for export to Blender.
+
+#region GorillaMocaps
 namespace UltimateMenu
 {
     using GorillaLocomotion;
@@ -155,7 +157,7 @@ namespace UltimateMenu
                 {
                     if (p == null || (localPlayer != null && p.ActorNumber == localPlayer.ActorNumber)) continue;
                     var rig = GorillaGameManager.instance.FindPlayerVRRig(p);
-                    if (rig == null) continue;
+                    if (rig == null || rig == localRig) continue;
                     _players.Add(new PlayerEntry { photonPlayer = p, rig = rig, selected = oldSelection.TryGetValue(p.NickName, out bool sel) ? sel : false, displayLabel = p.NickName, dataName = p.NickName });
                 }
             SetStatus(_players.Count + " " + I18n.T("Mocap.PlayersFound"));
@@ -229,6 +231,7 @@ namespace UltimateMenu
             if (rend.material.HasProperty("_BaseColor")) rend.material.SetColor("_BaseColor", color);
         }
 
+        // Expresses recorded positions relative to the chosen origin when one is set.
         Vector3 ApplyOrigin(Vector3 worldPos) => originSet ? worldPos - _originPos : worldPos;
         Quaternion RelativeToOrigin(Quaternion worldRot) => worldRot;
 

@@ -1,3 +1,5 @@
+// Draws the temporary startup message on screen.
+
 using UnityEngine;
 
 namespace UltimateMenu
@@ -16,6 +18,7 @@ namespace UltimateMenu
             if (_elapsed >= Duration) Destroy(this);
         }
 
+        // Renders the startup notification while it is visible.
         void OnGUI()
         {
             if (_elapsed >= Duration) return;

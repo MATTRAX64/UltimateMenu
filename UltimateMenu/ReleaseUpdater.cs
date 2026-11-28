@@ -1,4 +1,6 @@
-﻿using System;
+// Manages downloaded plugin updates and retires older DLLs.
+
+using System;
 using System.IO;
 using System.Diagnostics;
 using System.Security.Cryptography;

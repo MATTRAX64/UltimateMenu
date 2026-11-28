@@ -1,3 +1,5 @@
+// Turns manual or live face input into expressions for eyes and mouth.
+
 using UnityEngine;
 using System;
 using System.Collections.Generic;

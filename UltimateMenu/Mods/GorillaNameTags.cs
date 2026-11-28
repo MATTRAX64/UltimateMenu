@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+// Places name tags over player rigs and refreshes their labels and platform icons.
+
+using System.Collections.Generic;
 using System.IO;
 using Photon.Pun;
 using TMPro;
@@ -492,6 +494,7 @@ namespace UltimateMenu
             }
         }
 
+        // Removes the generated name tags when the component is destroyed.
         void OnDestroy() => DestroyAllTags();
 
         void DrawPage(MenuUI ui)

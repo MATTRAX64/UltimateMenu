@@ -1,3 +1,5 @@
+// Draws the home page overview and its shortcuts.
+
 using System;
 using System.IO;
 using System.Linq;

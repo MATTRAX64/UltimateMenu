@@ -1,3 +1,5 @@
+// Adjusts voice volume based on the distance between players.
+
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
@@ -33,6 +35,7 @@ namespace UltimateMenu
 
         void SaveSettings() { MenuPrefs.SetFloat("MUM_VC_Inner", _inR); MenuPrefs.SetFloat("MUM_VC_Outer", _outR); MenuPrefs.SetFloat("MUM_VC_OuterVol", _outV); MenuPrefs.Save(); }
 
+        // Updates voice settings while the mod is active.
         void Update()
         {
             if (!_pgR && MenuUI.Instance != null) { MenuUI.Instance.RegisterPage("Voice.Title", DrawPage, MenuCategory.Gameplay); _pgR = true; }

@@ -1,4 +1,6 @@
-﻿using System;
+// Captures the scene behind the menu for the frosted-glass effect.
+
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;

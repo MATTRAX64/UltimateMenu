@@ -1,3 +1,5 @@
+// Scans local music folders and controls playback, seeking and queue order.
+
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -489,6 +491,7 @@ namespace UltimateMenu
 
     public partial class MenuUI
     {
+        // Converts playback time into a progress value for the menu.
         internal float PlaylistProgress(float time, float duration) =>
             DrawStyledSlider(time, 0f, duration, "Playlist.Progress");
 

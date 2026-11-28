@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+// Exports room information for streaming tools and draws the stream overlay.
+
+using UnityEngine;
 using System.Collections.Generic;
 using System.Linq;
 using System.IO;
@@ -275,6 +277,7 @@ namespace UltimateMenu
             }
             GUI.Label(rect,text,_sty);
         }
+        // Draws the stream overlay when its display options are enabled.
         void OnGUI()
         {
             if(!Enabled) return;

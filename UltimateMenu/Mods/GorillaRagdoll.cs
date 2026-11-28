@@ -1,4 +1,6 @@
-﻿#region GorillaRagdoll
+// Builds ragdoll poses and manages their local and shared representations.
+
+#region GorillaRagdoll
 namespace UltimateMenu
 {
     using System;

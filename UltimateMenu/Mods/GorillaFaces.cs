@@ -1,4 +1,6 @@
-﻿using System;
+// Loads custom face images and applies them to the player's avatar.
+
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -33,6 +35,7 @@ namespace UltimateMenu
             RefreshFileList();
             FindRig();
         }
+        // Adds the custom face settings page to the menu.
         void Start() => MenuUI.Instance?.RegisterPage("Face.Title", DrawPage, MenuCategory.Cosmetique);
         void Update()
         {

@@ -1,4 +1,6 @@
-﻿#region GorillaSpawners
+// Loads objects from AssetBundles and handles their placement, grabbing and sharing.
+
+#region GorillaSpawners
 namespace UltimateMenu
 {
     using System;
@@ -60,6 +62,7 @@ namespace UltimateMenu
         float _saveAfter=-1f;
         void RequestSave(){_saveAfter=Time.unscaledTime+.35f;}
         void AutoSave() { if (_objects.Count > 0 || _unresolvedObjects.Count > 0) SaveAll(); }
+        // Saves the configured objects before the game exits.
         void OnApplicationQuit()=>SaveAll();
 
         void OnDestroy()

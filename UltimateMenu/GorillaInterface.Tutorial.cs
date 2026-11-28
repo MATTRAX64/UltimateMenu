@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+// Guides players through the gesture that opens the VR menu.
+
+using UnityEngine;
 
 namespace UltimateMenu
 {

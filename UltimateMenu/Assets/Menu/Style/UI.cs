@@ -1,4 +1,6 @@
-﻿using System;
+// Provides shared drawing and typography helpers for menu controls.
+
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 namespace UltimateMenu
@@ -75,6 +77,7 @@ namespace UltimateMenu
             get => Mathf.Clamp(MenuPrefs.GetFloat("MUM_TextScaleV2", 1f), .5f, 1.5f);
             set => MenuPrefs.SetFloat("MUM_TextScaleV2", Mathf.Clamp(value, .5f, 1.5f));
         }
+        // Converts a reference font size using the menu and text scales.
         public static int Px(float refSize) => Mathf.Max(9, Mathf.RoundToInt(refSize * Scale * TextScale * 1.3f));
 
         public static Color SecondaryText => Color.Lerp(Theme.Dim, Theme.Text, 0.55f);

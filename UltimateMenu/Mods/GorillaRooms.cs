@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+// Manages room shortcuts, saved rooms and room changes.
+
+using UnityEngine;
 using System;
 using System.Reflection;
 using System.Linq;
@@ -89,6 +91,7 @@ namespace UltimateMenu
             catch (Exception e) { SetStatus("Erreur : " + e.Message); }
         }
 
+        // Combines the optional room prefix with a random four-digit suffix.
         string GenerateRoomCode() => (string.IsNullOrEmpty(inputCode) ? "" : inputCode.Trim().ToUpper()) + UnityEngine.Random.Range(1000, 9999);
         void SetStatus(string msg) { statusMsg = msg; statusTimer = 4f; }
 

@@ -1,3 +1,5 @@
+// Converts supported release-note Markdown into formatted text and clickable links.
+
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
