@@ -116,7 +116,7 @@ UltimateMenu stores its data under `BepInEx/plugins/UltimateMenu/`.
 
 ### Privacy
 
-- **Error reporting** is enabled by default to help diagnose and fix issues. You can turn it off in the mod menu settings.
+- **Automatic crash reporting** is off until you choose Yes on the startup screen. Reports are posted to public GitHub Issues. You can change your choice in the mod menu settings.
 - **Update checks** use the GitHub API at startup.
 
 ### Warning
