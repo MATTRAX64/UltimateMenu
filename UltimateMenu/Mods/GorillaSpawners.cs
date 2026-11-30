@@ -361,7 +361,7 @@ namespace UltimateMenu
         void ConfigurePhysics(SpawnedObject so)
         {
             if(so.Root==null)return;
-            int layer=so.Frozen?GetMapClimbLayer():GetHeldLayer();
+            int layer=GetHeldLayer();
             foreach(var t in so.Root.GetComponentsInChildren<Transform>(true))t.gameObject.layer=layer;
             bool simulated=!so.Frozen;
             if(simulated&&so.Colliders!=null)foreach(var collider in so.Colliders)
@@ -369,19 +369,21 @@ namespace UltimateMenu
             if(so.Rb!=null)
             {
                 so.Rb.isKinematic=!simulated;
-                so.Rb.useGravity=!so.Frozen&&so.HeldBy==null;
+                // Without solid contacts, released props coast without falling through the map.
+                so.Rb.useGravity=false;
                 so.Rb.collisionDetectionMode=so.Rb.isKinematic?CollisionDetectionMode.Discrete:CollisionDetectionMode.ContinuousDynamic;
                 so.Rb.interpolation=RigidbodyInterpolation.Interpolate;
                 so.Rb.solverIterations=12;so.Rb.solverVelocityIterations=8;
                 so.Rb.maxDepenetrationVelocity=2f;
                 so.Rb.detectCollisions=true;
-                so.Rb.includeLayers=_groundMask.value==0||_groundMask.value==-1?0:_groundMask.value;so.Rb.excludeLayers=0;
+                so.Rb.includeLayers=0;so.Rb.excludeLayers=0;
             }
             // Keep the same primitive/convex geometry as the released object: imported concave meshes can have missing or one-sided surfaces.
             if(so.Colliders!=null)foreach(var collider in so.Colliders)if(collider!=null)
             {
                 if(collider is MeshCollider concave&&!concave.convex){collider.enabled=false;collider.isTrigger=false;continue;}
-                collider.isTrigger=false;
+                // Grab tests use collider geometry directly. Triggers cannot support the player.
+                collider.isTrigger=true;
                 collider.enabled=true;
             }
         }
@@ -612,18 +614,6 @@ namespace UltimateMenu
             if(so.Rb!=null){so.Rb.velocity=Vector3.zero;so.Rb.angularVelocity=Vector3.zero;so.Rb.maxAngularVelocity=20f;so.Rb.WakeUp();}
             so.HandVelocityInit = false;
             so.HandVelocityTick0 = so.HandVelocityTick1 = Vector3.zero;
-            var player=GTPlayer.Instance;
-            var ownColliders=new List<Collider>();
-            if(player!=null)ownColliders.AddRange(player.GetComponentsInChildren<Collider>(true));
-            if(VRRig.LocalRig!=null)ownColliders.AddRange(VRRig.LocalRig.GetComponentsInChildren<Collider>(true));
-            if(so.Colliders!=null)
-                foreach(var collider in so.Colliders)if(collider!=null)
-                    foreach(var own in ownColliders.Distinct())
-                    {
-                        if(own==null||own==collider)continue;
-                        so.GrabIgnored.Add(new GrabCollisionPair{Object=collider,Player=own,WasIgnored=Physics.GetIgnoreCollision(collider,own)});
-                        Physics.IgnoreCollision(collider,own,true);
-                    }
         }
 
         public void Release(SpawnedObject so)
@@ -633,8 +623,6 @@ namespace UltimateMenu
             Vector3 angularVelocity=so.Rb!=null?so.Rb.angularVelocity:Vector3.zero;
             so.HeldBy = null;
             ConfigurePhysics(so);
-            foreach(var pair in so.GrabIgnored)if(pair.Object!=null&&pair.Player!=null)Physics.IgnoreCollision(pair.Object,pair.Player,pair.WasIgnored);
-            so.GrabIgnored.Clear();
             if(so.Rb!=null)
             {
                 so.Rb.constraints=so.GrabConstraints;
@@ -844,7 +832,6 @@ namespace UltimateMenu
         public bool GrabTargetInitialized;
         public Quaternion GrabRotation=Quaternion.identity;
         public RigidbodyConstraints GrabConstraints;
-        public readonly List<GrabCollisionPair> GrabIgnored=new List<GrabCollisionPair>();
         public Vector3 LastPosition;
         public Collider[] Colliders;
         public Vector3 Scale = Vector3.one;
@@ -859,11 +846,6 @@ namespace UltimateMenu
         public Vector3 HandAngularVelocity;
         public bool HandVelocityInit;
         public bool WasFrozenBeforeHide;
-    }
-    public sealed class GrabCollisionPair
-    {
-        public Collider Object,Player;
-        public bool WasIgnored;
     }
 }
 #endregion
