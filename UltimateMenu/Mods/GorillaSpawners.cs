@@ -151,6 +151,10 @@ namespace UltimateMenu
                     }
                 }
                 _handsReady = _playerHead != null && _leftHand != null && _rightHand != null;
+                foreach (var so in _objects) IgnorePlayerContacts(so);
+                foreach (var peer in _objectPeers.Values)
+                    foreach (var replica in peer.Objects.Values)
+                        if (replica.Object != null) IgnorePlayerContacts(replica.Object);
                 if (!_handsReady) Invoke(nameof(FindPlayerRig), 2f);
             }
             catch (Exception e) { Log.Err("Spawner.FindPlayerRig", e); Invoke(nameof(FindPlayerRig), 2f); }
@@ -369,23 +373,38 @@ namespace UltimateMenu
             if(so.Rb!=null)
             {
                 so.Rb.isKinematic=!simulated;
-                // Without solid contacts, released props coast without falling through the map.
-                so.Rb.useGravity=false;
+                so.Rb.useGravity=!so.Frozen&&so.HeldBy==null;
                 so.Rb.collisionDetectionMode=so.Rb.isKinematic?CollisionDetectionMode.Discrete:CollisionDetectionMode.ContinuousDynamic;
                 so.Rb.interpolation=RigidbodyInterpolation.Interpolate;
                 so.Rb.solverIterations=12;so.Rb.solverVelocityIterations=8;
                 so.Rb.maxDepenetrationVelocity=2f;
                 so.Rb.detectCollisions=true;
-                so.Rb.includeLayers=0;so.Rb.excludeLayers=0;
+                so.Rb.includeLayers=_groundMask.value==0||_groundMask.value==-1?0:_groundMask.value;so.Rb.excludeLayers=0;
             }
             // Keep the same primitive/convex geometry as the released object: imported concave meshes can have missing or one-sided surfaces.
             if(so.Colliders!=null)foreach(var collider in so.Colliders)if(collider!=null)
             {
                 if(collider is MeshCollider concave&&!concave.convex){collider.enabled=false;collider.isTrigger=false;continue;}
-                // Grab tests use collider geometry directly. Triggers cannot support the player.
-                collider.isTrigger=true;
+                collider.isTrigger=false;
                 collider.enabled=true;
             }
+            IgnorePlayerContacts(so);
+        }
+
+        // Locomotion casts skip the prop layer. Ignore physical body contacts per collider pair.
+        static void IgnorePlayerContacts(SpawnedObject so)
+        {
+            if (so.Colliders == null) return;
+            var player = GTPlayer.Instance;
+            var rig = VRRig.LocalRig;
+            var playerColliders = new HashSet<Collider>();
+            if (player != null) playerColliders.UnionWith(player.GetComponentsInChildren<Collider>(true));
+            if (rig != null) playerColliders.UnionWith(rig.GetComponentsInChildren<Collider>(true));
+            foreach (var collider in so.Colliders)
+                if (collider != null && collider.enabled && collider.gameObject.activeInHierarchy)
+                    foreach (var body in playerColliders)
+                        if (body != null && body != collider && body.gameObject.activeInHierarchy)
+                            Physics.IgnoreCollision(collider, body);
         }
 
         GameObject LoadFromBundle(string path)
