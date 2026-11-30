@@ -94,26 +94,14 @@ namespace UltimateMenu
             Rect window = _rect;
             bool useRight = !vr.TutorialLeft;
 
-            GUI.Label(new Rect(window.x + margin, window.y + 56f * unit, window.width - margin * 2f, 30f * unit),
-                I18n.T("VR.TutorialWelcome"), UI.Sty(Theme.Text, 14, true, TextAnchor.MiddleCenter));
-            GUI.Label(new Rect(window.x + margin * 1.6f, window.y + 88f * unit, window.width - margin * 3.2f, 46f * unit),
-                I18n.T("VR.TutorialHint"), UI.Sty(UI.SecondaryText, 10, false, TextAnchor.MiddleCenter));
-
-            // Exemple : la manette utilisée, avec le stick qui montre le geste (bas puis haut)
-            DrawPadWithStick(new Rect(window.x + margin, window.y + 140f * unit, window.width - margin * 2f, 296f * unit),
+            DrawPadWithStick(new Rect(window.x + margin, window.y + 90f * unit, window.width - margin * 2f, 360f * unit),
                 useRight, DemoStick(), unit, .085f);
 
-            // Étapes : s'allume selon ce que fait vraiment le stick
             int step = vr.TutorialStep;
-            Rect steps = new Rect(window.x + margin * 2f, window.y + 450f * unit, window.width - margin * 4f, 42f * unit);
+            Rect steps = new Rect(window.x + margin * 2f, window.y + 465f * unit, window.width - margin * 4f, 42f * unit);
             float half = (steps.width - 12f * unit) * .5f;
-            DrawStepPill(new Rect(steps.x, steps.y, half, steps.height), I18n.T("VR.TutorialDown"), step == 0, step > 0, unit);
-            DrawStepPill(new Rect(steps.x + half + 12f * unit, steps.y, half, steps.height), I18n.T("VR.TutorialUp"), step == 1, false, unit);
-
-            GUI.Label(new Rect(window.x + margin, window.y + 506f * unit, window.width - margin * 2f, 24f * unit),
-                "Quest 3 · " + I18n.T(useRight ? "VR.Right" : "VR.Left"), UI.Sty(Theme.Text, 9, false, TextAnchor.MiddleCenter));
-            GUI.Label(new Rect(window.x + margin, window.yMax - 44f * unit, window.width - margin * 2f, 26f * unit),
-                I18n.T("VR.TutorialSkip"), UI.Sty(UI.SecondaryText, 9, false, TextAnchor.MiddleCenter));
+            DrawStepPill(new Rect(steps.x, steps.y, half, steps.height), 180f, step == 0, step > 0, unit);
+            DrawStepPill(new Rect(steps.x + half + 12f * unit, steps.y, half, steps.height), 0f, step == 1, false, unit);
         }
 
         // Geste d'ouverture animé : bas, puis haut, puis retour au centre.
@@ -130,12 +118,12 @@ namespace UltimateMenu
             return new Vector2(0f, y);
         }
 
-        static void DrawStepPill(Rect rect, string label, bool active, bool done, float unit)
+        void DrawStepPill(Rect rect, float angle, bool active, bool done, float unit)
         {
             Color fill = active ? Theme.Accent : done ? MenuStyle.Raised : MenuStyle.Surface;
             UI.DrawGlass(rect, fill, Mathf.RoundToInt(rect.height * .5f));
-            Color text = active && !MenuStyle.Custom ? MenuStyle.OnAccent : Theme.Text;
-            GUI.Label(rect, label, UI.Sty(text, 11, true, TextAnchor.MiddleCenter));
+            float size = 22f * unit;
+            DrawMenuIcon(new Rect(rect.center.x - size / 2, rect.center.y - size / 2, size, size), NavigationIcon("Arrow"), angle + 270f);
         }
 
         // ───────────────────────── Éléments communs ─────────────────────────

@@ -1,2 +1,611 @@
-<?xml version='1.0' encoding='utf-8'?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1616" version="1.1"><rect width="100%" height="100%" fill="#202632" /><svg viewBox="0 0 64 64" x="32" y="16" width="96" height="96"><defs><filter id="soft-corners-Arrow" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g transform="translate(32.0 32.0) scale(1.020408) translate(-32.000000 -32.000000)"><g filter="url(#soft-corners-Arrow)"><g transform="translate(32 32) scale(0.9213759) translate(-29.5040000 -32.0000000)"><path d="M 41.00000 9.00000 L 18.00000 32.00000 L 41.00000 55.00000" fill="none" stroke="white" stroke-width="7.44" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /></g></g></g></svg><text x="80" y="140" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Arrow</text><svg viewBox="0 0 64 64" x="192" y="16" width="96" height="96"><defs><filter id="soft-corners-Cross" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g transform="translate(32.0 32.0) scale(1.010101) translate(-32.000000 -32.000000)"><g filter="url(#soft-corners-Cross)"><g transform="translate(32 32) scale(0.9305211) translate(-32.0000000 -32.0000000)"><path d="M 10.00000 10.00000 L 54.00000 54.00000" fill="none" stroke="white" stroke-width="9.3" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 54.00000 10.00000 L 10.00000 54.00000" fill="none" stroke="white" stroke-width="9.3" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /></g></g></g></svg><text x="240" y="140" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Cross</text><svg viewBox="0 0 64 64" x="352" y="16" width="96" height="96"><g transform="translate(32 32) scale(0.9590793) translate(-32.0000000 -31.7440000)"><path d="M 32.00000 55.00000 C 29.00000 52.00000 7.00000 36.00000 7.00000 22.00000 C 7.00000 6.00000 25.00000 4.00000 32.00000 17.00000 C 39.00000 4.00000 57.00000 6.00000 57.00000 22.00000 C 57.00000 36.00000 35.00000 52.00000 32.00000 55.00000 Z " fill="white" stroke="none" stroke-width="0" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /></g></svg><text x="400" y="140" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Donation</text><svg viewBox="0 0 64 64" x="512" y="16" width="96" height="96"><defs><filter id="soft-corners-Download" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g transform="translate(32.0 32.0) scale(1.020408) translate(-32.000000 -32.000000)"><g filter="url(#soft-corners-Download)"><g transform="translate(32 32) scale(0.8205689) translate(-32.9920000 -32.0000000)"><path d="M 14.00000 8.00000 L 14.00000 8.00000 C 14.00000 6.00000 15.00000 5.00000 17.00000 5.00000 L 35.00000 5.00000 C 37.00000 5.00000 38.70711 5.70711 40.12132 7.12132 L 49.87868 16.87868 C 51.29289 18.29289 52.00000 20.00000 52.00000 22.00000 L 52.00000 56.00000 C 52.00000 58.00000 51.00000 59.00000 49.00000 59.00000 L 17.00000 59.00000 C 15.00000 59.00000 14.00000 58.00000 14.00000 56.00000 Z " fill="none" stroke="white" stroke-width="5.58" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 38.00000 6.00000 L 38.00000 19.00000 L 51.00000 19.00000" fill="none" stroke="white" stroke-width="5.58" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 32.00000 25.00000 L 32.00000 43.00000" fill="none" stroke="white" stroke-width="5.58" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 24.00000 36.00000 L 32.00000 44.00000 L 40.00000 36.00000" fill="none" stroke="white" stroke-width="5.58" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 23.00000 51.00000 L 41.00000 51.00000" fill="none" stroke="white" stroke-width="5.58" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /></g></g></g></svg><text x="560" y="140" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Download</text><svg viewBox="0 0 64 64" x="672" y="16" width="96" height="96"><defs><filter id="soft-corners-Home" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-Home)"><g transform="translate(32 32) scale(0.9469697) translate(-32.0000000 -31.0080000)"><path d="M 7.33333 30.33333 L 7.33333 30.33333 C 6.44444 29.44444 6.46333 28.57528 7.38999 27.72584 L 29.01713 7.90097 C 29.67238 7.30032 30.44444 7.00000 31.33333 7.00000 L 32.66667 7.00000 C 33.55556 7.00000 34.32762 7.30032 34.98287 7.90097 L 56.61001 27.72584 C 57.53667 28.57528 57.55556 29.44444 56.66667 30.33333 L 55.17851 31.82149 C 54.39284 32.60716 53.55556 32.66667 52.66667 32.00000 L 51.33333 31.00000 C 50.44444 30.33333 50.00000 30.55556 50.00000 31.66667 L 50.00000 52.50000 C 50.00000 54.16667 49.16667 55.00000 47.50000 55.00000 L 40.50000 55.00000 C 38.83333 55.00000 38.00000 54.16667 38.00000 52.50000 L 38.00000 39.50000 C 38.00000 37.83333 37.16667 37.00000 35.50000 37.00000 L 28.50000 37.00000 C 26.83333 37.00000 26.00000 37.83333 26.00000 39.50000 L 26.00000 52.50000 C 26.00000 54.16667 25.16667 55.00000 23.50000 55.00000 L 16.50000 55.00000 C 14.83333 55.00000 14.00000 54.16667 14.00000 52.50000 L 14.00000 31.66667 C 14.00000 30.55556 13.55556 30.33333 12.66667 31.00000 L 11.33333 32.00000 C 10.44444 32.66667 9.60716 32.60716 8.82149 31.82149 Z " fill="white" stroke="none" stroke-width="0" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /></g></g></svg><text x="720" y="140" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Home</text><svg viewBox="0 0 64 64" x="32" y="176" width="96" height="96"><defs><filter id="soft-corners-Language" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g transform="translate(32.0 32.0) scale(1.030928) translate(-32.000000 -32.000000)"><g filter="url(#soft-corners-Language)"><g transform="translate(32 32) scale(0.8484163) translate(-32.5120000 -32.0000000)"><path d="M 24.00000 44.00000 L 11.00000 44.00000 C 8.00000 44.00000 6.00000 42.00000 6.00000 39.00000 L 6.00000 12.00000 C 6.00000 9.00000 8.00000 7.00000 11.00000 7.00000 L 35.00000 7.00000 C 38.00000 7.00000 40.00000 9.00000 40.00000 12.00000 L 40.00000 21.00000" fill="none" stroke="white" stroke-width="4.34" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 25.00000 28.00000 L 25.00000 28.00000 C 25.00000 25.33333 26.33333 24.00000 29.00000 24.00000 L 55.00000 24.00000 C 57.66667 24.00000 59.00000 25.33333 59.00000 28.00000 L 59.00000 53.00000 C 59.00000 55.66667 57.66667 57.00000 55.00000 57.00000 L 29.00000 57.00000 C 26.33333 57.00000 25.00000 55.66667 25.00000 53.00000 Z " fill="none" stroke="white" stroke-width="4.34" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 13.00000 19.00000 L 32.00000 19.00000" fill="none" stroke="white" stroke-width="3.72" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 22.00000 12.00000 L 22.00000 18.00000" fill="none" stroke="white" stroke-width="3.72" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 28.00000 20.00000 C 26.00000 29.00000 20.00000 34.00000 12.00000 37.00000" fill="none" stroke="white" stroke-width="3.72" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 16.00000 22.00000 C 19.00000 27.00000 21.00000 29.00000 25.00000 31.00000" fill="none" stroke="white" stroke-width="3.72" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 33.00000 49.00000 L 42.00000 31.00000 L 51.00000 49.00000" fill="none" stroke="white" stroke-width="4.34" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 36.00000 43.00000 L 48.00000 43.00000" fill="none" stroke="white" stroke-width="4.34" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /></g></g></g></svg><text x="80" y="300" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Language</text><svg viewBox="0 0 64 64" x="192" y="176" width="96" height="96"><defs><filter id="soft-corners-Minus" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g transform="translate(32.0 32.0) scale(1.010101) translate(-32.000000 -32.000000)"><g filter="url(#soft-corners-Minus)"><g transform="translate(32 32) scale(0.9305211) translate(-32.0000000 -32.0000000)"><path d="M 10.00000 32.00000 L 54.00000 32.00000" fill="none" stroke="white" stroke-width="9.3" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /></g></g></g></svg><text x="240" y="300" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Minus</text><svg viewBox="0 0 64 64" x="352" y="176" width="96" height="96"><defs><filter id="soft-corners-Mods" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-Mods)"><g transform="translate(32 32) scale(0.9791123) translate(-36.4800000 -28.2560000)"><path d="M 18.00000 12.00000 L 24.00000 12.00000 C 24.00000 2.00000 40.00000 2.00000 40.00000 12.00000 L 46.00000 12.00000 C 50.00000 12.00000 52.00000 14.00000 52.00000 18.00000 L 52.00000 24.00000 C 64.00000 24.00000 64.00000 40.00000 52.00000 40.00000 L 52.00000 46.00000 C 52.00000 50.00000 50.00000 52.00000 46.00000 52.00000 L 40.00000 52.00000 C 40.00000 40.00000 24.00000 40.00000 24.00000 52.00000 L 18.00000 52.00000 C 14.00000 52.00000 12.00000 50.00000 12.00000 46.00000 L 12.00000 40.00000 C 24.00000 40.00000 24.00000 24.00000 12.00000 24.00000 L 12.00000 18.00000 C 12.00000 14.00000 14.00000 12.00000 18.00000 12.00000 Z " fill="white" stroke="none" stroke-width="0" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /></g></g></svg><text x="400" y="300" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Mods</text><svg viewBox="0 0 64 64" x="512" y="176" width="96" height="96"><g transform="translate(32 32) scale(0.9422111) translate(-34.9120000 -31.8080000)"><path d="M 40.00000 7.00000 C 14.00000 1.00000 1.00000 38.00000 23.00000 53.00000 C 38.00000 64.00000 57.00000 52.00000 58.00000 37.00000 C 43.00000 45.00000 22.00000 23.00000 40.00000 7.00000 Z " fill="white" stroke="none" stroke-width="0" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /></g></svg><text x="560" y="300" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Moon</text><svg viewBox="0 0 48 48" x="672" y="176" width="96" height="96"><circle cx="24" cy="24" r="23" fill="white" /></svg><text x="720" y="300" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">OrbitDot</text><svg viewBox="0 0 64 64" x="32" y="336" width="96" height="96"><defs><filter id="soft-corners-Play" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-Play)"><g transform="translate(32 32) scale(1.0445682) translate(-35.3600000 -32.0000000)"><path d="M 17.00000 11.00000 L 17.00000 11.00000 C 17.00000 9.00000 17.84549 8.53399 19.53647 9.60198 L 52.46353 30.39802 C 54.15451 31.46601 54.15451 32.53399 52.46353 33.60198 L 19.53647 54.39802 C 17.84549 55.46601 17.00000 55.00000 17.00000 53.00000 Z " fill="white" stroke="none" stroke-width="0" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /></g></g></svg><text x="80" y="460" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Play</text><svg viewBox="0 0 64 64" x="192" y="336" width="96" height="96"><defs><filter id="soft-corners-Plus" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g transform="translate(32.0 32.0) scale(1.010101) translate(-32.000000 -32.000000)"><g filter="url(#soft-corners-Plus)"><g transform="translate(32 32) scale(0.9305211) translate(-32.0000000 -32.0000000)"><path d="M 10.00000 32.00000 L 54.00000 32.00000" fill="none" stroke="white" stroke-width="9.3" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 32.00000 10.00000 L 32.00000 54.00000" fill="none" stroke="white" stroke-width="9.3" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /></g></g></g></svg><text x="240" y="460" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Plus</text><svg viewBox="0 0 64 64" x="352" y="336" width="96" height="96"><defs><filter id="soft-corners-Settings" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-Settings)"><g transform="translate(32 32) scale(0.9920635) translate(-32.0000000 -32.0000000)"><path d="M 51.87190 30.69940 L 51.87190 30.69940 C 51.95730 31.56647 52.29610 32.31953 52.88830 32.95859 L 55.40926 35.67902 C 56.14951 36.47785 56.36156 37.39835 56.04542 38.44053 L 55.57120 40.00381 C 55.25506 41.04599 54.56734 41.69355 53.50804 41.94649 L 49.90055 42.80788 C 49.05311 43.01023 48.35303 43.44815 47.80031 44.12165 L 46.97122 45.13189 C 46.41850 45.80539 46.12557 46.57745 46.09243 47.44809 L 45.95138 51.15430 C 45.90996 52.24259 45.40901 53.04343 44.44853 53.55682 L 43.00781 54.32691 C 42.04733 54.84029 41.10314 54.81190 40.17525 54.24171 L 37.01528 52.29993 C 36.27296 51.84378 35.46827 51.65840 34.60120 51.74380 L 33.30060 51.87190 C 32.43353 51.95730 31.68047 52.29610 31.04141 52.88830 L 28.32098 55.40926 C 27.52215 56.14951 26.60165 56.36156 25.55947 56.04542 L 23.99619 55.57120 C 22.95401 55.25506 22.30645 54.56734 22.05351 53.50804 L 21.19212 49.90055 C 20.98977 49.05311 20.55185 48.35303 19.87835 47.80031 L 18.86811 46.97122 C 18.19461 46.41850 17.42255 46.12557 16.55191 46.09243 L 12.84570 45.95138 C 11.75741 45.90996 10.95657 45.40901 10.44318 44.44853 L 9.67309 43.00781 C 9.15971 42.04733 9.18810 41.10314 9.75829 40.17525 L 11.70007 37.01528 C 12.15622 36.27296 12.34160 35.46827 12.25620 34.60120 L 12.12810 33.30060 C 12.04270 32.43353 11.70390 31.68047 11.11170 31.04141 L 8.59074 28.32098 C 7.85049 27.52215 7.63844 26.60165 7.95458 25.55947 L 8.42880 23.99619 C 8.74494 22.95401 9.43266 22.30645 10.49196 22.05351 L 14.09945 21.19212 C 14.94689 20.98977 15.64697 20.55185 16.19969 19.87835 L 17.02878 18.86811 C 17.58150 18.19461 17.87443 17.42255 17.90757 16.55191 L 18.04862 12.84570 C 18.09004 11.75741 18.59099 10.95657 19.55147 10.44318 L 20.99219 9.67309 C 21.95267 9.15971 22.89686 9.18810 23.82475 9.75829 L 26.98472 11.70007 C 27.72704 12.15622 28.53173 12.34160 29.39880 12.25620 L 30.69940 12.12810 C 31.56647 12.04270 32.31953 11.70390 32.95859 11.11170 L 35.67902 8.59074 C 36.47785 7.85049 37.39835 7.63844 38.44053 7.95458 L 40.00381 8.42880 C 41.04599 8.74494 41.69355 9.43266 41.94649 10.49196 L 42.80788 14.09945 C 43.01023 14.94689 43.44815 15.64697 44.12165 16.19969 L 45.13189 17.02878 C 45.80539 17.58150 46.57745 17.87443 47.44809 17.90757 L 51.15430 18.04862 C 52.24259 18.09004 53.04343 18.59099 53.55682 19.55147 L 54.32691 20.99219 C 54.84029 21.95267 54.81190 22.89686 54.24171 23.82475 L 52.29993 26.98472 C 51.84378 27.72704 51.65840 28.53173 51.74380 29.39880 Z  M 41.00000 32.00000 C 41.00000 36.97056 36.97056 41.00000 32.00000 41.00000 C 27.02944 41.00000 23.00000 36.97056 23.00000 32.00000 C 23.00000 27.02944 27.02944 23.00000 32.00000 23.00000 C 36.97056 23.00000 41.00000 27.02944 41.00000 32.00000 Z " fill="white" stroke="none" stroke-width="0" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /></g></g></svg><text x="400" y="460" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Settings</text><svg viewBox="0 0 64 64" x="512" y="336" width="96" height="96"><defs><filter id="soft-corners-Sound" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-Sound)"><g transform="translate(32 32) scale(0.9445844) translate(-32.1280000 -32.0000000)"><path d="M 9.00000 26.00000 L 9.00000 26.00000 C 9.00000 25.33333 9.33333 25.00000 10.00000 25.00000 L 19.00000 25.00000 C 19.66667 25.00000 20.25446 24.78469 20.76339 24.35406 L 32.23661 14.64594 C 32.74554 14.21531 33.00000 14.33333 33.00000 15.00000 L 33.00000 49.00000 C 33.00000 49.66667 32.74554 49.78469 32.23661 49.35406 L 20.76339 39.64594 C 20.25446 39.21531 19.66667 39.00000 19.00000 39.00000 L 10.00000 39.00000 C 9.33333 39.00000 9.00000 38.66667 9.00000 38.00000 Z " fill="none" stroke="white" stroke-width="4.5" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 41.00000 23.00000 C 47.00000 28.00000 47.00000 36.00000 41.00000 41.00000" fill="none" stroke="white" stroke-width="4.5" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 47.00000 16.00000 C 58.00000 25.00000 58.00000 39.00000 47.00000 48.00000" fill="none" stroke="white" stroke-width="4.5" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /></g></g></svg><text x="560" y="460" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Sound</text><svg viewBox="0 0 48 48" x="672" y="336" width="96" height="96"><g fill="none" stroke="white" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="13.2" /><path d="m18 24 4 4 7.5-8" /></g></svg><text x="720" y="460" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">StatActive</text><svg viewBox="0 0 48 48" x="32" y="496" width="96" height="96"><defs><filter id="soft-corners-StatCube" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="54.0" height="54.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-StatCube)"><g fill="none" stroke="white" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 8 38 16V32L24 40 10 32V16Z M10 16 24 24 38 16 M24 24V40" /></g></g></svg><text x="80" y="620" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">StatCube</text><svg viewBox="0 0 64 64" x="192" y="496" width="96" height="96"><defs><filter id="soft-corners-Sun" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g transform="translate(32.0 32.0) scale(1.030928) translate(-32.000000 -32.000000)"><g filter="url(#soft-corners-Sun)"><g transform="translate(32 32) scale(0.8802817) translate(-32.0000000 -32.0000000)"><path d="M 43.00000 32.00000 C 43.00000 38.07513 38.07513 43.00000 32.00000 43.00000 C 25.92487 43.00000 21.00000 38.07513 21.00000 32.00000 C 21.00000 25.92487 25.92487 21.00000 32.00000 21.00000 C 38.07513 21.00000 43.00000 25.92487 43.00000 32.00000 Z " fill="white" stroke="none" stroke-width="0" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 50.00000 32.00000 L 57.00000 32.00000" fill="none" stroke="white" stroke-width="5.58" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 44.72792 44.72792 L 49.67767 49.67767" fill="none" stroke="white" stroke-width="5.58" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 32.00000 50.00000 L 32.00000 57.00000" fill="none" stroke="white" stroke-width="5.58" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 19.27208 44.72792 L 14.32233 49.67767" fill="none" stroke="white" stroke-width="5.58" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 14.00000 32.00000 L 7.00000 32.00000" fill="none" stroke="white" stroke-width="5.58" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 19.27208 19.27208 L 14.32233 14.32233" fill="none" stroke="white" stroke-width="5.58" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 32.00000 14.00000 L 32.00000 7.00000" fill="none" stroke="white" stroke-width="5.58" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 44.72792 19.27208 L 49.67767 14.32233" fill="none" stroke="white" stroke-width="5.58" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /></g></g></g></svg><text x="240" y="620" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Sun</text><svg viewBox="0 0 64 64" x="352" y="496" width="96" height="96"><defs><filter id="soft-corners-VR" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g transform="translate(32.0 32.0) scale(1.020408) translate(-32.000000 -32.125000)"><g filter="url(#soft-corners-VR)"><g transform="translate(32 32) scale(0.9124088) translate(-32.0000000 -32.9920000)"><path d="M 8.00000 25.00000 L 8.00000 25.00000 C 8.00000 21.66667 9.66667 20.00000 13.00000 20.00000 L 51.00000 20.00000 C 54.33333 20.00000 56.00000 21.66667 56.00000 25.00000 L 56.00000 41.00000 C 56.00000 44.33333 54.33333 46.00000 51.00000 46.00000 L 43.60342 46.00000 C 41.86781 46.00000 40.44444 45.33333 39.33333 44.00000 L 37.66667 42.00000 C 36.55556 40.66667 35.13219 40.00000 33.39658 40.00000 L 30.60342 40.00000 C 28.86781 40.00000 27.44444 40.66667 26.33333 42.00000 L 24.66667 44.00000 C 23.55556 45.33333 22.13219 46.00000 20.39658 46.00000 L 13.00000 46.00000 C 9.66667 46.00000 8.00000 44.33333 8.00000 41.00000 Z " fill="none" stroke="white" stroke-width="5.58" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 26.00000 32.00000 C 26.00000 34.20914 24.20914 36.00000 22.00000 36.00000 C 19.79086 36.00000 18.00000 34.20914 18.00000 32.00000 C 18.00000 29.79086 19.79086 28.00000 22.00000 28.00000 C 24.20914 28.00000 26.00000 29.79086 26.00000 32.00000 Z " fill="white" stroke="none" stroke-width="0" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /><path d="M 46.00000 32.00000 C 46.00000 34.20914 44.20914 36.00000 42.00000 36.00000 C 39.79086 36.00000 38.00000 34.20914 38.00000 32.00000 C 38.00000 29.79086 39.79086 28.00000 42.00000 28.00000 C 44.20914 28.00000 46.00000 29.79086 46.00000 32.00000 Z " fill="white" stroke="none" stroke-width="0" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round" /></g></g></g></svg><text x="400" y="620" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">VR</text><svg viewBox="0 0 48 48" x="512" y="496" width="96" height="96"><defs><filter id="soft-corners-Search" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="54.0" height="54.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-Search)"><path d="M20.5 6.5a14 14 0 0 1 11.5 22l9.5 9.5a2.6 2.6 0 0 1-3.7 3.7l-9.5-9.5A14 14 0 1 1 20.5 6.5z M20.5 11a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19z" fill="white" fill-rule="evenodd" /></g></svg><text x="560" y="620" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Search</text><svg viewBox="0 0 48 48" x="672" y="496" width="96" height="96"><defs><filter id="soft-corners-Person" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="54.0" height="54.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-Person)"><circle cx="24" cy="12" r="8" fill="white" /><path d="M24 23C14 23 8 29 8 36v3a4 4 0 0 0 4 4h24a4 4 0 0 0 4-4v-3c0-7-6-13-16-13z" fill="white" /></g></svg><text x="720" y="620" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Person</text><svg viewBox="0 0 48 48" x="32" y="656" width="96" height="96"><g transform="translate(24.0 24.0) scale(0.826446) translate(-24.000000 -24.000000)"><circle cx="24" cy="24" r="22" fill="none" stroke="white" stroke-width="1.488" /></g></svg><text x="80" y="780" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">RangeRing</text><svg viewBox="0 0 64 64" x="32" y="816" width="96" height="96"><g fill="none" stroke="white" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><rect x="15" y="15" width="34" height="34" rx="6" fill="white" stroke="none" /></g></svg><text x="80" y="940" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Stop</text><svg viewBox="0 0 64 64" x="192" y="816" width="96" height="96"><g transform="translate(32.0 32.0) scale(1.315789) translate(-32.000000 -32.000000)"><g fill="none" stroke="white" stroke-width="5.58" stroke-linecap="round" stroke-linejoin="round"><rect x="16.0" y="13" width="12.0" height="38" rx="3" fill="white" stroke="none" /><rect x="36.0" y="13" width="12.0" height="38" rx="3" fill="white" stroke="none" /></g></g></svg><text x="240" y="940" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Pause</text><svg viewBox="0 0 64 64" x="352" y="816" width="96" height="96"><defs><filter id="soft-corners-Folder" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-Folder)"><path d="M7 17a5 5 0 0 1 5-5h13l7 7h20a5 5 0 0 1 5 5v25a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5z" fill="white" fill-rule="evenodd" /></g></svg><text x="400" y="940" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Folder</text><svg viewBox="0 0 64 64" x="512" y="816" width="96" height="96"><defs><filter id="soft-corners-Music" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-Music)"><path d="M23 17a4 4 0 0 1 3-4l23-6a4 4 0 0 1 5 4v32c0 5-5 9-11 9s-9-3-9-7c0-5 5-9 11-9h3V22l-19 5v22c0 5-5 9-11 9s-9-3-9-7c0-5 5-9 11-9h3z" fill="white" fill-rule="evenodd" stroke="white" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" /></g></svg><text x="560" y="940" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Music</text><svg viewBox="0 0 64 64" x="672" y="816" width="96" height="96"><defs><filter id="soft-corners-Camera" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-Camera)"><path d="M12 18h9l4-6h14l4 6h9a7 7 0 0 1 7 7v21a7 7 0 0 1-7 7H12a7 7 0 0 1-7-7V25a7 7 0 0 1 7-7zm20 7a11 11 0 1 0 0 22 11 11 0 0 0 0-22zM32 30a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM47 24h5v4h-5z" fill="white" fill-rule="evenodd" /></g></svg><text x="720" y="940" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Camera</text><svg viewBox="0 0 64 64" x="32" y="976" width="96" height="96"><defs><filter id="soft-corners-Casting" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-Casting)"><path d="M7 21V7h14v5h-9v9zm36-14h14v14h-5v-9h-9zM7 43h5v9h9v5H7zm45 0h5v14H43v-5h9z" fill="white" fill-rule="evenodd" /><g transform="translate(32 32) scale(.64) translate(-32 -32)"><path d="M12 18h9l4-6h14l4 6h9a7 7 0 0 1 7 7v21a7 7 0 0 1-7 7H12a7 7 0 0 1-7-7V25a7 7 0 0 1 7-7zm20 7a11 11 0 1 0 0 22 11 11 0 0 0 0-22zM32 30a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM47 24h5v4h-5z" fill="white" fill-rule="evenodd" /></g></g></svg><text x="80" y="1100" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Casting</text><svg viewBox="0 0 64 64" x="192" y="976" width="96" height="96"><defs><filter id="soft-corners-Discord" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-Discord)"><path d="M51 15c-4-2-8-3-12-4l-2 4a42 42 0 0 0-10 0l-2-4c-4 1-8 2-12 4C5 26 3 37 4 48c5 4 10 6 16 8l3-5c-2-1-4-2-6-4l2-1c8 4 18 4 26 0l2 1c-2 2-4 3-6 4l3 5c6-2 11-4 16-8 1-11-1-22-9-33zM22 41c-3 0-5-3-5-6s2-6 5-6 5 3 5 6-2 6-5 6zm20 0c-3 0-5-3-5-6s2-6 5-6 5 3 5 6-2 6-5 6z" fill="white" fill-rule="evenodd" /></g></svg><text x="240" y="1100" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Discord</text><svg viewBox="0 0 64 64" x="352" y="976" width="96" height="96"><defs><filter id="soft-corners-Face" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-Face)"><path d="M32 7a25 25 0 1 0 0 50 25 25 0 0 0 0-50zM22 23a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM42 23a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM20 38q12 16 24 0l-4-3q-8 10-16 0z" fill="white" fill-rule="evenodd" stroke="white" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" /></g></svg><text x="400" y="1100" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Face</text><svg viewBox="0 0 64 64" x="512" y="976" width="96" height="96"><defs><filter id="soft-corners-FaceTracking" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-FaceTracking)"><path d="M7 21V7h14v5h-9v9zm36-14h14v14h-5v-9h-9zM7 43h5v9h9v5H7zm45 0h5v14H43v-5h9z" fill="white" fill-rule="evenodd" /><g transform="translate(32 32) scale(.70) translate(-32 -32)"><path d="M32 7a25 25 0 1 0 0 50 25 25 0 0 0 0-50zM22 23a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM42 23a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM20 38q12 16 24 0l-4-3q-8 10-16 0z" fill="white" fill-rule="evenodd" stroke="white" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" /></g></g></svg><text x="560" y="1100" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">FaceTracking</text><svg viewBox="0 0 64 64" x="672" y="976" width="96" height="96"><defs><filter id="soft-corners-MotionCapture" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-MotionCapture)"><path d="M32 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM8 25q0-3 3-3l21 4 21-4q3 0 3 3t-3 3l-17 4v6l12 15q2 3-1 5-2 2-4-1L32 44 21 57q-2 3-4 1-3-2-1-5l12-15v-6l-17-4q-3 0-3-3z" fill="white" fill-rule="evenodd" stroke="white" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" /></g></svg><text x="720" y="1100" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">MotionCapture</text><svg viewBox="0 0 64 64" x="32" y="1136" width="96" height="96"><defs><filter id="soft-corners-Mirror" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-Mirror)"><path d="M21 6h22a14 14 0 0 1 14 14v24a14 14 0 0 1-14 14H21A14 14 0 0 1 7 44V20A14 14 0 0 1 21 6zm0 7a7 7 0 0 0-7 7v24a7 7 0 0 0 7 7h22a7 7 0 0 0 7-7V20a7 7 0 0 0-7-7zM21 32a2.2 2.2 0 0 1 0-3.1l10-10a2.2 2.2 0 1 1 3.1 3.1l-10 10a2.2 2.2 0 0 1-3.1 0zm4 9a2.2 2.2 0 0 1 0-3.1l14-14a2.2 2.2 0 0 1 3.1 3.1l-14 14a2.2 2.2 0 0 1-3.1 0z" fill="white" fill-rule="evenodd" /></g></svg><text x="80" y="1260" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Mirror</text><svg viewBox="0 0 64 64" x="192" y="1136" width="96" height="96"><defs><filter id="soft-corners-NameTag" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-NameTag)"><path d="M11 20h31q2 0 4 2l9 8a3 3 0 0 1 0 4l-9 8q-2 2-4 2H11a4 4 0 0 1-4-4V24a4 4 0 0 1 4-4zm33 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" fill="white" fill-rule="evenodd" transform="rotate(45 32 32)" /></g></svg><text x="240" y="1260" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">NameTag</text><svg viewBox="0 0 64 64" x="352" y="1136" width="96" height="96"><defs><filter id="soft-corners-Network" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-Network)"><path d="M30 17 13 45l5 3 17-28zm4 0-5 3 17 28 5-3zM15 48v6h34v-6zM32 5a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 43a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM52 43a8 8 0 1 0 0 16 8 8 0 0 0 0-16z" fill="white" fill-rule="nonzero" stroke="white" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" /></g></svg><text x="400" y="1260" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Network</text><svg viewBox="0 0 64 64" x="512" y="1136" width="96" height="96"><path d="M7 22a37 37 0 0 1 50 0M15 32a25 25 0 0 1 34 0M23 42a13 13 0 0 1 18 0" fill="none" stroke="white" stroke-width="5.5" stroke-linecap="round" /><circle cx="32" cy="52" r="4" fill="white" /></svg><text x="560" y="1260" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Performance</text><svg viewBox="0 0 64 64" x="672" y="1136" width="96" height="96"><g transform="translate(32 32) scale(1.14) translate(-31 -35)"><path d="M16 51.5V15a2.25 2.25 0 0 1 2.25-2.25h25.5A2.25 2.25 0 0 1 46 15v35.5" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" /><path fill="white" fill-rule="evenodd" d="M20 18q0-2 2-1.5l18 5q2 .6 2 2.6v32q0 2.2-2.2 1.6l-18-5q-1.8-.5-1.8-2.6zM35 36a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" /></g></svg><text x="720" y="1260" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Rooms</text><svg viewBox="0 0 64 64" x="32" y="1296" width="96" height="96"><defs><filter id="soft-corners-Ragdoll" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-Ragdoll)"><g transform="translate(32 32) rotate(58) scale(.88) translate(-32 -32)"><path d="M32 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM8 25q0-3 3-3l21 4 21-4q3 0 3 3t-3 3l-17 4v6l12 15q2 3-1 5-2 2-4-1L32 44 21 57q-2 3-4 1-3-2-1-5l12-15v-6l-17-4q-3 0-3-3z" fill="white" fill-rule="evenodd" stroke="white" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" /></g></g></svg><text x="80" y="1420" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Ragdoll</text><svg viewBox="0 0 64 64" x="192" y="1296" width="96" height="96"><path d="M32 5q4 22 27 27-23 4-27 27-5-23-27-27Q27 27 32 5zM51 4q1 6 7 7-6 1-7 7-1-6-7-7 6-1 7-7z" fill="white" fill-rule="evenodd" stroke="white" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" /></svg><text x="240" y="1420" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">VisualEffects</text><svg viewBox="0 0 64 64" x="352" y="1296" width="96" height="96"><defs><filter id="soft-corners-Stream" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-Stream)"><path d="M8 11h48a5 5 0 0 1 5 5v29a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V16a5 5 0 0 1 5-5zM26 20v22l17-11zM20 54h24v5H20z" fill="white" fill-rule="evenodd" stroke="white" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" /></g></svg><text x="400" y="1420" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Stream</text><svg viewBox="0 0 64 64" x="512" y="1296" width="96" height="96"><defs><filter id="soft-corners-TextOverlay" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-TextOverlay)"><path d="M8 13h48v11h-6v-5H36v32h8v6H20v-6h8V19H14v5H8z" fill="white" fill-rule="evenodd" stroke="white" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" /></g></svg><text x="560" y="1420" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">TextOverlay</text><svg viewBox="0 0 64 64" x="672" y="1296" width="96" height="96"><defs><filter id="soft-corners-Tracking" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-Tracking)"><path d="M7 21V7h14v5h-9v9zm36-14h14v14h-5v-9h-9zM7 43h5v9h9v5H7zm45 0h5v14H43v-5h9z" fill="white" fill-rule="evenodd" /><g transform="translate(32 32) scale(.68) translate(-32 -32)"><path d="M32 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM8 25q0-3 3-3l21 4 21-4q3 0 3 3t-3 3l-17 4v6l12 15q2 3-1 5-2 2-4-1L32 44 21 57q-2 3-4 1-3-2-1-5l12-15v-6l-17-4q-3 0-3-3z" fill="white" fill-rule="evenodd" stroke="white" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" /></g></g></svg><text x="720" y="1420" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Tracking</text><svg viewBox="0 0 64 64" x="32" y="1456" width="96" height="96"><defs><filter id="soft-corners-Weather" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-Weather)"><path d="M17 41a10 10 0 0 1-1-20 15 15 0 0 1 28 3 9 9 0 1 1 3 17z" fill="white" fill-rule="evenodd" /><path d="M22 48l-4 9" fill="none" stroke="white" stroke-width="5" stroke-linecap="round" transform="translate(-4 0)" /><path d="M35 48l-4 9" fill="none" stroke="white" stroke-width="5" stroke-linecap="round" transform="translate(-4 0)" /><path d="M48 48l-4 9" fill="none" stroke="white" stroke-width="5" stroke-linecap="round" transform="translate(-4 0)" /></g></svg><text x="80" y="1580" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Weather</text><svg viewBox="0 0 64 64" x="192" y="1456" width="96" height="96"><defs><filter id="soft-corners-Voice" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55" /><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1" /></feComponentTransfer></filter></defs><g filter="url(#soft-corners-Voice)"><path d="M32 6a10 10 0 0 1 10 10v16a10 10 0 1 1-20 0V16A10 10 0 0 1 32 6z M12 28h5v4a15 15 0 1 0 30 0v-4h5v4a20 20 0 0 1-17.5 19.84V56h8v4h-21v-4h8v-4.16A20 20 0 0 1 12 32z" fill="white" fill-rule="evenodd" /></g></svg><text x="240" y="1580" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="white">Voice</text></svg>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="800" height="1616" viewBox="0 0 800 1616">
+  <defs>
+    <clipPath id="clip-path-1">
+      <path d="M32 16 L128 16 L128 112 L32 112 Z"/>
+    </clipPath>
+    <filter id="filter-1" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-2">
+      <path d="M192 16 L288 16 L288 112 L192 112 Z"/>
+    </clipPath>
+    <filter id="filter-2" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-3">
+      <path d="M352 16 L448 16 L448 112 L352 112 Z"/>
+    </clipPath>
+    <clipPath id="clip-path-4">
+      <path d="M512 16 L608 16 L608 112 L512 112 Z"/>
+    </clipPath>
+    <filter id="filter-3" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-5">
+      <path d="M672 16 L768 16 L768 112 L672 112 Z"/>
+    </clipPath>
+    <filter id="filter-4" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-6">
+      <path d="M32 176 L128 176 L128 272 L32 272 Z"/>
+    </clipPath>
+    <filter id="filter-5" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-7">
+      <path d="M192 176 L288 176 L288 272 L192 272 Z"/>
+    </clipPath>
+    <filter id="filter-6" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-8">
+      <path d="M352 176 L448 176 L448 272 L352 272 Z"/>
+    </clipPath>
+    <filter id="filter-7" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-9">
+      <path d="M512 176 L608 176 L608 272 L512 272 Z"/>
+    </clipPath>
+    <clipPath id="clip-path-10">
+      <path d="M672 176 L768 176 L768 272 L672 272 Z"/>
+    </clipPath>
+    <clipPath id="clip-path-11">
+      <path d="M32 336 L128 336 L128 432 L32 432 Z"/>
+    </clipPath>
+    <filter id="filter-8" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-12">
+      <path d="M192 336 L288 336 L288 432 L192 432 Z"/>
+    </clipPath>
+    <filter id="filter-9" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-13">
+      <path d="M352 336 L448 336 L448 432 L352 432 Z"/>
+    </clipPath>
+    <filter id="filter-10" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-14">
+      <path d="M512 336 L608 336 L608 432 L512 432 Z"/>
+    </clipPath>
+    <filter id="filter-11" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-15">
+      <path d="M672 336 L768 336 L768 432 L672 432 Z"/>
+    </clipPath>
+    <clipPath id="clip-path-16">
+      <path d="M32 496 L128 496 L128 592 L32 592 Z"/>
+    </clipPath>
+    <filter id="filter-12" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="54.0" height="54.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-17">
+      <path d="M192 496 L288 496 L288 592 L192 592 Z"/>
+    </clipPath>
+    <filter id="filter-13" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-18">
+      <path d="M352 496 L448 496 L448 592 L352 592 Z"/>
+    </clipPath>
+    <filter id="filter-14" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-19">
+      <path d="M512 496 L608 496 L608 592 L512 592 Z"/>
+    </clipPath>
+    <filter id="filter-15" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="54.0" height="54.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-20">
+      <path d="M672 496 L768 496 L768 592 L672 592 Z"/>
+    </clipPath>
+    <filter id="filter-16" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="54.0" height="54.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-21">
+      <path d="M32 656 L128 656 L128 752 L32 752 Z"/>
+    </clipPath>
+    <clipPath id="clip-path-22">
+      <path d="M32 816 L128 816 L128 912 L32 912 Z"/>
+    </clipPath>
+    <clipPath id="clip-path-23">
+      <path d="M192 816 L288 816 L288 912 L192 912 Z"/>
+    </clipPath>
+    <clipPath id="clip-path-24">
+      <path d="M352 816 L448 816 L448 912 L352 912 Z"/>
+    </clipPath>
+    <filter id="filter-17" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-25">
+      <path d="M512 816 L608 816 L608 912 L512 912 Z"/>
+    </clipPath>
+    <filter id="filter-18" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-26">
+      <path d="M672 816 L768 816 L768 912 L672 912 Z"/>
+    </clipPath>
+    <filter id="filter-19" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-27">
+      <path d="M32 976 L128 976 L128 1072 L32 1072 Z"/>
+    </clipPath>
+    <filter id="filter-20" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-28">
+      <path d="M192 976 L288 976 L288 1072 L192 1072 Z"/>
+    </clipPath>
+    <filter id="filter-21" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-29">
+      <path d="M352 976 L448 976 L448 1072 L352 1072 Z"/>
+    </clipPath>
+    <filter id="filter-22" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-30">
+      <path d="M512 976 L608 976 L608 1072 L512 1072 Z"/>
+    </clipPath>
+    <filter id="filter-23" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-31">
+      <path d="M672 976 L768 976 L768 1072 L672 1072 Z"/>
+    </clipPath>
+    <filter id="filter-24" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-32">
+      <path d="M32 1136 L128 1136 L128 1232 L32 1232 Z"/>
+    </clipPath>
+    <filter id="filter-25" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-33">
+      <path d="M192 1136 L288 1136 L288 1232 L192 1232 Z"/>
+    </clipPath>
+    <filter id="filter-26" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-34">
+      <path d="M352 1136 L448 1136 L448 1232 L352 1232 Z"/>
+    </clipPath>
+    <filter id="filter-27" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-35">
+      <path d="M512 1136 L608 1136 L608 1232 L512 1232 Z"/>
+    </clipPath>
+    <clipPath id="clip-path-36">
+      <path d="M672 1136 L768 1136 L768 1232 L672 1232 Z"/>
+    </clipPath>
+    <clipPath id="clip-path-37">
+      <path d="M32 1296 L128 1296 L128 1392 L32 1392 Z"/>
+    </clipPath>
+    <filter id="filter-28" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-38">
+      <path d="M192 1296 L288 1296 L288 1392 L192 1392 Z"/>
+    </clipPath>
+    <clipPath id="clip-path-39">
+      <path d="M352 1296 L448 1296 L448 1392 L352 1392 Z"/>
+    </clipPath>
+    <filter id="filter-29" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-40">
+      <path d="M512 1296 L608 1296 L608 1392 L512 1392 Z"/>
+    </clipPath>
+    <filter id="filter-30" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-41">
+      <path d="M672 1296 L768 1296 L768 1392 L672 1392 Z"/>
+    </clipPath>
+    <filter id="filter-31" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-42">
+      <path d="M32 1456 L128 1456 L128 1552 L32 1552 Z"/>
+    </clipPath>
+    <filter id="filter-32" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+    <clipPath id="clip-path-43">
+      <path d="M192 1456 L288 1456 L288 1552 L192 1552 Z"/>
+    </clipPath>
+    <filter id="filter-33" filterUnits="userSpaceOnUse" x="-3.0" y="-3.0" width="70.0" height="70.0"><feGaussianBlur stdDeviation=".55"/><feComponentTransfer><feFuncA type="linear" slope="3" intercept="-1"/></feComponentTransfer></filter>
+  </defs>
+  <title>Icones.svg</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <rect x="0" y="0" width="800" height="1616" fill="#202632"/>
+    <g clip-path="url(#clip-path-1)">
+      <g transform="matrix(1.530612051486969 0 0 1.530612051486969 31.0204159617424 15.020415961742401)">
+        <g filter="url(#filter-1)">
+          <g transform="matrix(0.6533334158897505 0 0 0.6533334158897505 -20.266674322606104 -9.813339668370094)">
+            <polyline points="96.212,31.564 63.776,64 96.212,96.436" fill="none" stroke="#ffffff" stroke-width="10.492" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 80 140)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Arrow</tspan></text>
+    <g clip-path="url(#clip-path-2)">
+      <g transform="matrix(1.5151514410972595 0 0 1.5151514410972595 191.51515200734138 15.515152007341385)">
+        <g filter="url(#filter-2)">
+          <g transform="matrix(0.6600000322580354 0 0 0.6600000322580354 -126.40000650274787 -10.240000825333636)">
+            <g>
+              <line x1="208.983" y1="32.983" x2="271.017" y2="95.017" fill="none" stroke="#ffffff" stroke-width="13.112" stroke-linecap="round" stroke-linejoin="round"/>
+              <line x1="271.017" y1="32.983" x2="208.983" y2="95.017" fill="none" stroke="#ffffff" stroke-width="13.112" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 240 140)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Cross</tspan></text>
+    <g clip-path="url(#clip-path-3)">
+      <path d="M400 97.457 C395.684 93.141 364.035 70.123 364.035 49.982 C364.035 26.964 389.93 24.087 400 42.789 C410.07 24.087 435.965 26.964 435.965 49.982 C435.965 70.123 404.316 93.141 400 97.457 Z" fill="#ffffff" fill-rule="evenodd"/>
+    </g>
+    <text transform="matrix(1 0 0 1 400 140)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Donation</tspan></text>
+    <g clip-path="url(#clip-path-4)">
+      <g transform="matrix(1.530612051486969 0 0 1.530612051486969 511.0204159617424 15.020415961742401)">
+        <g filter="url(#filter-3)">
+          <g transform="matrix(0.6533334158897505 0 0 0.6533334158897505 -333.8667139496863 -9.813339668370094)">
+            <g>
+              <path d="M536.147 33.857 L536.147 33.857 C536.147 31.345 537.403 30.089 539.914 30.089 L562.522 30.089 C565.034 30.089 567.178 30.977 568.954 32.753 L581.209 45.008 C582.985 46.784 583.874 48.928 583.874 51.44 L583.874 94.143 C583.874 96.655 582.618 97.911 580.106 97.911 L539.914 97.911 C537.403 97.911 536.147 96.655 536.147 94.143 Z" fill="none" stroke="#ffffff" stroke-width="7.008" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="566.29,31.345 566.29,47.672 582.618,47.672" fill="none" stroke="#ffffff" stroke-width="7.008" stroke-linecap="round" stroke-linejoin="round"/>
+              <line x1="558.754" y1="55.208" x2="558.754" y2="77.816" fill="none" stroke="#ffffff" stroke-width="7.008" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="548.706,69.024 558.754,79.072 568.802,69.024" fill="none" stroke="#ffffff" stroke-width="7.008" stroke-linecap="round" stroke-linejoin="round"/>
+              <line x1="547.45" y1="87.863" x2="570.058" y2="87.863" fill="none" stroke="#ffffff" stroke-width="7.008" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 560 140)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Download</tspan></text>
+    <g clip-path="url(#clip-path-5)">
+      <g transform="matrix(1.5 0 0 1.5 672 16)">
+        <g filter="url(#filter-4)">
+          <g transform="matrix(0.6666666666666666 0 0 0.6666666666666666 -448 -10.666666666666666)">
+            <path d="M684.962 63.042 L684.962 63.042 C683.699 61.779 683.726 60.544 685.043 59.338 L715.763 31.178 C716.694 30.324 717.79 29.898 719.053 29.898 L720.947 29.898 C722.21 29.898 723.306 30.324 724.237 31.178 L754.957 59.338 C756.274 60.544 756.301 61.779 755.038 63.042 L752.924 65.156 C751.808 66.272 750.619 66.356 749.356 65.409 L747.462 63.989 C746.199 63.042 745.568 63.357 745.568 64.936 L745.568 94.528 C745.568 96.896 744.384 98.08 742.017 98.08 L732.074 98.08 C729.706 98.08 728.523 96.896 728.523 94.528 L728.523 76.062 C728.523 73.695 727.339 72.511 724.972 72.511 L715.028 72.511 C712.661 72.511 711.477 73.695 711.477 76.062 L711.477 94.528 C711.477 96.896 710.294 98.08 707.926 98.08 L697.983 98.08 C695.616 98.08 694.432 96.896 694.432 94.528 L694.432 64.936 C694.432 63.357 693.801 63.042 692.538 63.989 L690.644 65.409 C689.381 66.356 688.192 66.272 687.076 65.156 Z" fill="#ffffff" fill-rule="evenodd"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 720 140)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Home</tspan></text>
+    <g clip-path="url(#clip-path-6)">
+      <g transform="matrix(1.546392023563385 0 0 1.546392023563385 30.515455961227417 174.51545596122742)">
+        <g filter="url(#filter-5)">
+          <g transform="matrix(0.6466665533463359 0 0 0.6466665533463359 -19.733324730238834 -112.85330841211122)">
+            <g>
+              <path d="M68.832 239.744 L51.777 239.744 C47.841 239.744 45.217 237.12 45.217 233.184 L45.217 197.76 C45.217 193.824 47.841 191.2 51.777 191.2 L83.264 191.2 C87.2 191.2 89.824 193.824 89.824 197.76 L89.824 209.568" fill="none" stroke="#ffffff" stroke-width="5.694" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M70.144 218.752 L70.144 218.752 C70.144 215.253 71.894 213.504 75.392 213.504 L109.504 213.504 C113.003 213.504 114.752 215.253 114.752 218.752 L114.752 251.552 C114.752 255.05 113.003 256.8 109.504 256.8 L75.392 256.8 C71.894 256.8 70.144 255.05 70.144 251.552 Z" fill="none" stroke="#ffffff" stroke-width="5.694" stroke-linecap="round" stroke-linejoin="round"/>
+              <line x1="54.401" y1="206.944" x2="79.328" y2="206.944" fill="none" stroke="#ffffff" stroke-width="4.881" stroke-linecap="round" stroke-linejoin="round"/>
+              <line x1="66.208" y1="197.76" x2="66.208" y2="205.632" fill="none" stroke="#ffffff" stroke-width="4.881" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M74.08 208.256 C71.456 220.064 63.584 226.624 53.089 230.56" fill="none" stroke="#ffffff" stroke-width="4.881" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M58.337 210.88 C62.272 217.44 64.896 220.064 70.144 222.688" fill="none" stroke="#ffffff" stroke-width="4.881" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="80.64,246.304 92.448,222.688 104.256,246.304" fill="none" stroke="#ffffff" stroke-width="5.694" stroke-linecap="round" stroke-linejoin="round"/>
+              <line x1="84.576" y1="238.432" x2="100.32" y2="238.432" fill="none" stroke="#ffffff" stroke-width="5.694" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 80 300)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Language</tspan></text>
+    <g clip-path="url(#clip-path-7)">
+      <g transform="matrix(1.5151514410972595 0 0 1.5151514410972595 191.51515200734138 175.51515200734138)">
+        <g filter="url(#filter-6)">
+          <g transform="matrix(0.6600000322580354 0 0 0.6600000322580354 -126.40000650274787 -115.8400059866193)">
+            <line x1="208.983" y1="224" x2="271.017" y2="224" fill="none" stroke="#ffffff" stroke-width="13.112" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 240 300)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Minus</tspan></text>
+    <g clip-path="url(#clip-path-8)">
+      <g transform="matrix(1.5 0 0 1.5 352 176)">
+        <g filter="url(#filter-7)">
+          <g transform="matrix(0.6666666666666666 0 0 0.6666666666666666 -234.66666666666666 -117.33333333333333)">
+            <path d="M372.859 200.125 L381.671 200.125 C381.671 185.439 405.17 185.439 405.17 200.125 L413.982 200.125 C419.856 200.125 422.794 203.063 422.794 208.937 L422.794 217.749 C440.418 217.749 440.418 241.248 422.794 241.248 L422.794 250.06 C422.794 255.935 419.856 258.872 413.982 258.872 L405.17 258.872 C405.17 241.248 381.671 241.248 381.671 258.872 L372.859 258.872 C366.984 258.872 364.047 255.935 364.047 250.06 L364.047 241.248 C381.671 241.248 381.671 217.749 364.047 217.749 L364.047 208.937 C364.047 203.063 366.984 200.125 372.859 200.125 Z" fill="#ffffff" fill-rule="evenodd"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 400 300)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Mods</tspan></text>
+    <g clip-path="url(#clip-path-9)">
+      <path d="M567.191 188.938 C530.445 180.459 512.072 232.751 543.165 253.951 C564.364 269.497 591.217 252.538 592.631 231.338 C571.431 242.644 541.751 211.552 567.191 188.938 Z" fill="#ffffff" fill-rule="evenodd"/>
+    </g>
+    <text transform="matrix(1 0 0 1 560 300)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Moon</tspan></text>
+    <g clip-path="url(#clip-path-10)">
+      <circle cx="720" cy="224" r="46" fill="#ffffff"/>
+    </g>
+    <text transform="matrix(1 0 0 1 720 300)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">OrbitDot</tspan></text>
+    <g clip-path="url(#clip-path-11)">
+      <g transform="matrix(1.5 0 0 1.5 32 336)">
+        <g filter="url(#filter-8)">
+          <g transform="matrix(0.6666666666666666 0 0 0.6666666666666666 -21.333333333333332 -224)">
+            <path d="M51.233 351.096 L51.233 351.096 C51.233 347.962 52.557 347.232 55.207 348.906 L106.799 381.49 C109.448 383.163 109.448 384.837 106.799 386.51 L55.207 419.094 C52.557 420.768 51.233 420.038 51.233 416.904 Z" fill="#ffffff" fill-rule="evenodd"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 80 460)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Play</tspan></text>
+    <g clip-path="url(#clip-path-12)">
+      <g transform="matrix(1.5151514410972595 0 0 1.5151514410972595 191.51515200734138 335.5151520073414)">
+        <g filter="url(#filter-9)">
+          <g transform="matrix(0.6600000322580354 0 0 0.6600000322580354 -126.40000650274787 -221.44001114790495)">
+            <g>
+              <line x1="208.983" y1="384" x2="271.017" y2="384" fill="none" stroke="#ffffff" stroke-width="13.112" stroke-linecap="round" stroke-linejoin="round"/>
+              <line x1="240" y1="352.983" x2="240" y2="415.017" fill="none" stroke="#ffffff" stroke-width="13.112" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 240 460)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Plus</tspan></text>
+    <g clip-path="url(#clip-path-13)">
+      <g transform="matrix(1.5 0 0 1.5 352 336)">
+        <g filter="url(#filter-10)">
+          <g transform="matrix(0.6666666666666666 0 0 0.6666666666666666 -234.66666666666666 -224)">
+            <path d="M429.571 382.065 L429.571 382.065 C429.698 383.355 430.203 384.475 431.084 385.426 L434.835 389.475 C435.937 390.663 436.252 392.033 435.782 393.584 L435.076 395.91 C434.606 397.461 433.582 398.425 432.006 398.801 L426.638 400.083 C425.377 400.384 424.335 401.036 423.512 402.038 L422.279 403.542 C421.456 404.544 421.02 405.693 420.971 406.988 L420.761 412.503 C420.699 414.123 419.954 415.315 418.525 416.079 L416.381 417.225 C414.951 417.989 413.546 417.946 412.166 417.098 L407.463 414.208 C406.359 413.529 405.161 413.254 403.871 413.381 L401.935 413.571 C400.645 413.698 399.525 414.203 398.574 415.084 L394.525 418.835 C393.337 419.937 391.967 420.252 390.416 419.782 L388.09 419.076 C386.539 418.606 385.575 417.582 385.199 416.006 L383.917 410.638 C383.616 409.377 382.964 408.335 381.962 407.512 L380.458 406.279 C379.456 405.456 378.307 405.02 377.012 404.971 L371.497 404.761 C369.877 404.699 368.685 403.954 367.921 402.525 L366.775 400.381 C366.011 398.951 366.054 397.546 366.902 396.166 L369.792 391.463 C370.471 390.359 370.746 389.161 370.619 387.871 L370.429 385.935 C370.302 384.645 369.797 383.525 368.916 382.574 L365.165 378.525 C364.063 377.337 363.748 375.967 364.218 374.416 L364.924 372.09 C365.394 370.539 366.418 369.575 367.994 369.199 L373.362 367.917 C374.623 367.616 375.665 366.964 376.488 365.962 L377.721 364.458 C378.544 363.456 378.98 362.307 379.029 361.012 L379.239 355.497 C379.301 353.877 380.046 352.685 381.475 351.921 L383.619 350.775 C385.049 350.011 386.454 350.054 387.834 350.902 L392.537 353.792 C393.641 354.471 394.839 354.746 396.129 354.619 L398.065 354.429 C399.355 354.302 400.475 353.797 401.426 352.916 L405.475 349.165 C406.663 348.063 408.033 347.748 409.584 348.218 L411.91 348.924 C413.461 349.394 414.425 350.418 414.801 351.994 L416.083 357.362 C416.384 358.623 417.036 359.665 418.038 360.488 L419.542 361.721 C420.544 362.544 421.693 362.98 422.988 363.029 L428.503 363.239 C430.123 363.301 431.315 364.046 432.079 365.475 L433.225 367.619 C433.989 369.049 433.946 370.454 433.098 371.834 L430.208 376.537 C429.529 377.641 429.254 378.839 429.381 380.129 Z M413.393 384 C413.393 391.397 407.397 397.393 400 397.393 C392.603 397.393 386.607 391.397 386.607 384 C386.607 376.603 392.603 370.607 400 370.607 C407.397 370.607 413.393 376.603 413.393 384 Z" fill="#ffffff" fill-rule="evenodd"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 400 460)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Settings</tspan></text>
+    <g clip-path="url(#clip-path-14)">
+      <g transform="matrix(1.5 0 0 1.5 512 336)">
+        <g filter="url(#filter-11)">
+          <g transform="matrix(0.6666666666666666 0 0 0.6666666666666666 -341.3333333333333 -224)">
+            <g>
+              <path d="M527.23 375.499 L527.23 375.499 C527.23 374.554 527.703 374.082 528.647 374.082 L541.399 374.082 C542.344 374.082 543.177 373.777 543.898 373.167 L560.154 359.411 C560.875 358.801 561.236 358.969 561.236 359.913 L561.236 408.087 C561.236 409.031 560.875 409.199 560.154 408.589 L543.898 394.833 C543.177 394.223 542.344 393.918 541.399 393.918 L528.647 393.918 C527.703 393.918 527.23 393.446 527.23 392.501 Z" fill="none" stroke="#ffffff" stroke-width="6.376" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M572.571 371.248 C581.072 378.332 581.072 389.668 572.571 396.752" fill="none" stroke="#ffffff" stroke-width="6.376" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M581.072 361.33 C596.657 374.082 596.657 393.918 581.072 406.67" fill="none" stroke="#ffffff" stroke-width="6.376" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 560 460)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Sound</tspan></text>
+    <g clip-path="url(#clip-path-15)">
+      <g>
+        <circle cx="720" cy="384" r="26.4" fill="none" stroke="#ffffff" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline points="708,384 716,392 731,376" fill="none" stroke="#ffffff" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 720 460)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">StatActive</tspan></text>
+    <g clip-path="url(#clip-path-16)">
+      <g transform="matrix(2 0 0 2 32 496)">
+        <g filter="url(#filter-12)">
+          <g transform="matrix(0.5 0 0 0.5 -16 -248)">
+            <path d="M80 512 L108 528 L108 560 L80 576 L52 560 L52 528 Z M52 528 L80 544 L108 528 M80 544 L80 576" fill="none" stroke="#ffffff" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 80 620)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">StatCube</tspan></text>
+    <g clip-path="url(#clip-path-17)">
+      <g transform="matrix(1.546392023563385 0 0 1.546392023563385 190.51545596122742 494.5154559612274)">
+        <g filter="url(#filter-13)">
+          <g transform="matrix(0.6466665533463359 0 0 0.6466665533463359 -123.19997326565259 -319.7866054829387)">
+            <g>
+              <circle cx="240" cy="544" r="14.974" fill="#ffffff" fill-rule="evenodd"/>
+              <line x1="264.503" y1="544" x2="274.032" y2="544" fill="none" stroke="#ffffff" stroke-width="7.596" stroke-linecap="round" stroke-linejoin="round"/>
+              <line x1="257.326" y1="561.326" x2="264.064" y2="568.064" fill="none" stroke="#ffffff" stroke-width="7.596" stroke-linecap="round" stroke-linejoin="round"/>
+              <line x1="240" y1="568.503" x2="240" y2="578.032" fill="none" stroke="#ffffff" stroke-width="7.596" stroke-linecap="round" stroke-linejoin="round"/>
+              <line x1="222.674" y1="561.326" x2="215.936" y2="568.064" fill="none" stroke="#ffffff" stroke-width="7.596" stroke-linecap="round" stroke-linejoin="round"/>
+              <line x1="215.497" y1="544" x2="205.968" y2="544" fill="none" stroke="#ffffff" stroke-width="7.596" stroke-linecap="round" stroke-linejoin="round"/>
+              <line x1="222.674" y1="526.674" x2="215.936" y2="519.936" fill="none" stroke="#ffffff" stroke-width="7.596" stroke-linecap="round" stroke-linejoin="round"/>
+              <line x1="240" y1="519.497" x2="240" y2="509.968" fill="none" stroke="#ffffff" stroke-width="7.596" stroke-linecap="round" stroke-linejoin="round"/>
+              <line x1="257.326" y1="526.674" x2="264.064" y2="519.936" fill="none" stroke="#ffffff" stroke-width="7.596" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 240 620)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Sun</tspan></text>
+    <g clip-path="url(#clip-path-18)">
+      <g transform="matrix(1.530612051486969 0 0 1.530612051486969 351.0204159617424 494.82908952236176)">
+        <g filter="url(#filter-14)">
+          <g transform="matrix(0.6533334158897505 0 0 0.6533334158897505 -229.33336740732622 -323.28837933925973)">
+            <g>
+              <path d="M366.483 532.647 L366.483 532.647 C366.483 527.992 368.811 525.665 373.466 525.665 L426.534 525.665 C431.189 525.665 433.517 527.992 433.517 532.647 L433.517 554.992 C433.517 559.647 431.189 561.975 426.534 561.975 L416.205 561.975 C413.781 561.975 411.793 561.044 410.241 559.182 L407.914 556.389 C406.362 554.527 404.374 553.596 401.95 553.596 L398.05 553.596 C395.626 553.596 393.638 554.527 392.086 556.389 L389.759 559.182 C388.207 561.044 386.219 561.975 383.795 561.975 L373.466 561.975 C368.811 561.975 366.483 559.647 366.483 554.992 Z" fill="none" stroke="#ffffff" stroke-width="7.793" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="386.035" cy="542.423" r="5.586" fill="#ffffff" fill-rule="evenodd"/>
+              <circle cx="413.965" cy="542.423" r="5.586" fill="#ffffff" fill-rule="evenodd"/>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 400 620)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">VR</tspan></text>
+    <g clip-path="url(#clip-path-19)">
+      <g transform="matrix(2 0 0 2 512 496)">
+        <g filter="url(#filter-15)">
+          <g transform="matrix(0.5 0 0 0.5 -256 -248)">
+            <path d="M553 509 C563.432 508.992 573.003 514.784 577.836 524.029 C582.669 533.274 581.961 544.439 576 553 L595 572 C597.043 574.043 597.043 577.357 595 579.4 C592.957 581.443 589.643 581.443 587.6 579.4 L568.6 560.4 C558.62 566.957 545.58 566.463 536.124 559.171 C526.669 551.878 522.879 539.39 526.686 528.072 C530.493 516.754 541.059 509.096 553 509 Z M553 518 C542.507 518 534 526.507 534 537 C534 547.493 542.507 556 553 556 C563.493 556 572 547.493 572 537 C572 526.507 563.493 518 553 518 Z" fill="#ffffff" fill-rule="evenodd"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 560 620)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Search</tspan></text>
+    <g clip-path="url(#clip-path-20)">
+      <g transform="matrix(2 0 0 2 672 496)">
+        <g filter="url(#filter-16)">
+          <g transform="matrix(0.5 0 0 0.5 -336 -248)">
+            <g>
+              <circle cx="720" cy="520" r="16" fill="#ffffff"/>
+              <path d="M720 542 C700 542 688 554 688 568 L688 574 C688 578.418 691.582 582 696 582 L744 582 C748.418 582 752 578.418 752 574 L752 568 C752 554 740 542 720 542 Z" fill="#ffffff"/>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 720 620)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Person</tspan></text>
+    <g clip-path="url(#clip-path-21)">
+      <circle cx="80" cy="704" r="36.364" fill="none" stroke="#ffffff" stroke-width="2.46"/>
+    </g>
+    <text transform="matrix(1 0 0 1 80 780)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">RangeRing</tspan></text>
+    <g clip-path="url(#clip-path-22)">
+      <path d="M63.5 838.5 L96.5 838.5 C101.471 838.5 105.5 842.529 105.5 847.5 L105.5 880.5 C105.5 885.471 101.471 889.5 96.5 889.5 L63.5 889.5 C58.529 889.5 54.5 885.471 54.5 880.5 L54.5 847.5 C54.5 842.529 58.529 838.5 63.5 838.5 Z" fill="#ffffff"/>
+    </g>
+    <text transform="matrix(1 0 0 1 80 940)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Stop</tspan></text>
+    <g clip-path="url(#clip-path-23)">
+      <g>
+        <path d="M214.342 826.5 L226.184 826.5 C229.454 826.5 232.105 829.151 232.105 832.421 L232.105 895.579 C232.105 898.849 229.454 901.5 226.184 901.5 L214.342 901.5 C211.072 901.5 208.421 898.849 208.421 895.579 L208.421 832.421 C208.421 829.151 211.072 826.5 214.342 826.5 Z" fill="#ffffff"/>
+        <path d="M253.816 826.5 L265.658 826.5 C268.928 826.5 271.579 829.151 271.579 832.421 L271.579 895.579 C271.579 898.849 268.928 901.5 265.658 901.5 L253.816 901.5 C250.546 901.5 247.895 898.849 247.895 895.579 L247.895 832.421 C247.895 829.151 250.546 826.5 253.816 826.5 Z" fill="#ffffff"/>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 240 940)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Pause</tspan></text>
+    <g clip-path="url(#clip-path-24)">
+      <g transform="matrix(1.5 0 0 1.5 352 816)">
+        <g filter="url(#filter-17)">
+          <g transform="matrix(0.6666666666666666 0 0 0.6666666666666666 -234.66666666666666 -544)">
+            <path d="M362.5 841.5 C362.5 837.358 365.858 834 370 834 L389.5 834 L400 844.5 L430 844.5 C434.142 844.5 437.5 847.858 437.5 852 L437.5 889.5 C437.5 893.642 434.142 897 430 897 L370 897 C365.858 897 362.5 893.642 362.5 889.5 Z" fill="#ffffff" fill-rule="evenodd"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 400 940)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Folder</tspan></text>
+    <g clip-path="url(#clip-path-25)">
+      <g transform="matrix(1.5 0 0 1.5 512 816)">
+        <g filter="url(#filter-18)">
+          <g transform="matrix(0.6666666666666666 0 0 0.6666666666666666 -341.3333333333333 -544)">
+            <path d="M546.5 841.5 C546.411 838.693 548.281 836.201 551 835.5 L585.5 826.5 C587.33 826.027 589.275 826.443 590.751 827.623 C592.227 828.804 593.06 830.611 593 832.5 L593 880.5 C593 888 585.5 894 576.5 894 C567.5 894 563 889.5 563 883.5 C563 876 570.5 870 579.5 870 L584 870 L584 849 L555.5 856.5 L555.5 889.5 C555.5 897 548 903 539 903 C530 903 525.5 898.5 525.5 892.5 C525.5 885 533 879 542 879 L546.5 879 Z" fill="#ffffff" fill-rule="evenodd" stroke="#ffffff" stroke-width="1.875" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 560 940)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Music</tspan></text>
+    <g clip-path="url(#clip-path-26)">
+      <g transform="matrix(1.5 0 0 1.5 672 816)">
+        <g filter="url(#filter-19)">
+          <g transform="matrix(0.6666666666666666 0 0 0.6666666666666666 -448 -544)">
+            <path d="M690 843 L703.5 843 L709.5 834 L730.5 834 L736.5 843 L750 843 C755.799 843 760.5 847.701 760.5 853.5 L760.5 885 C760.5 890.799 755.799 895.5 750 895.5 L690 895.5 C684.201 895.5 679.5 890.799 679.5 885 L679.5 853.5 C679.5 847.701 684.201 843 690 843 Z M720 853.5 C710.887 853.5 703.5 860.887 703.5 870 C703.5 879.113 710.887 886.5 720 886.5 C729.113 886.5 736.5 879.113 736.5 870 C736.5 860.887 729.113 853.5 720 853.5 Z M720 861 C715.029 861 711 865.029 711 870 C711 874.971 715.029 879 720 879 C724.971 879 729 874.971 729 870 C729 865.029 724.971 861 720 861 Z M742.5 852 L750 852 L750 858 L742.5 858 Z" fill="#ffffff" fill-rule="evenodd"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 720 940)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Camera</tspan></text>
+    <g clip-path="url(#clip-path-27)">
+      <g transform="matrix(1.5 0 0 1.5 32 976)">
+        <g filter="url(#filter-20)">
+          <g transform="matrix(0.6666666666666666 0 0 0.6666666666666666 -21.333333333333332 -650.6666666666666)">
+            <g>
+              <path d="M42.5 1007.5 L42.5 986.5 L63.5 986.5 L63.5 994 L50 994 L50 1007.5 Z M96.5 986.5 L117.5 986.5 L117.5 1007.5 L110 1007.5 L110 994 L96.5 994 Z M42.5 1040.5 L50 1040.5 L50 1054 L63.5 1054 L63.5 1061.5 L42.5 1061.5 Z M110 1040.5 L117.5 1040.5 L117.5 1061.5 L96.5 1061.5 L96.5 1054 L110 1054 Z" fill="#ffffff" fill-rule="evenodd"/>
+              <path d="M60.8 1010.56 L69.44 1010.56 L73.28 1004.8 L86.72 1004.8 L90.56 1010.56 L99.2 1010.56 C102.911 1010.56 105.92 1013.569 105.92 1017.28 L105.92 1037.44 C105.92 1041.151 102.911 1044.16 99.2 1044.16 L60.8 1044.16 C57.089 1044.16 54.08 1041.151 54.08 1037.44 L54.08 1017.28 C54.08 1013.569 57.089 1010.56 60.8 1010.56 Z M80 1017.28 C74.168 1017.28 69.44 1022.008 69.44 1027.84 C69.44 1033.672 74.168 1038.4 80 1038.4 C85.832 1038.4 90.56 1033.672 90.56 1027.84 C90.56 1022.008 85.832 1017.28 80 1017.28 Z M80 1022.08 C76.819 1022.08 74.24 1024.659 74.24 1027.84 C74.24 1031.021 76.819 1033.6 80 1033.6 C83.181 1033.6 85.76 1031.021 85.76 1027.84 C85.76 1024.659 83.181 1022.08 80 1022.08 Z M94.4 1016.32 L99.2 1016.32 L99.2 1020.16 L94.4 1020.16 Z" fill="#ffffff" fill-rule="evenodd"/>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 80 1100)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Casting</tspan></text>
+    <g clip-path="url(#clip-path-28)">
+      <g transform="matrix(1.5 0 0 1.5 192 976)">
+        <g filter="url(#filter-21)">
+          <g transform="matrix(0.6666666666666666 0 0 0.6666666666666666 -128 -650.6666666666666)">
+            <path d="M268.5 998.5 C262.5 995.5 256.5 994 250.5 992.5 L247.5 998.5 C242.518 997.903 237.482 997.903 232.5 998.5 L229.5 992.5 C223.5 994 217.5 995.5 211.5 998.5 C199.5 1015 196.5 1031.5 198 1048 C205.5 1054 213 1057 222 1060 L226.5 1052.5 C223.5 1051 220.5 1049.5 217.5 1046.5 L220.5 1045 C232.5 1051 247.5 1051 259.5 1045 L262.5 1046.5 C259.5 1049.5 256.5 1051 253.5 1052.5 L258 1060 C267 1057 274.5 1054 282 1048 C283.5 1031.5 280.5 1015 268.5 998.5 Z M225 1037.5 C220.5 1037.5 217.5 1033 217.5 1028.5 C217.5 1024 220.5 1019.5 225 1019.5 C229.5 1019.5 232.5 1024 232.5 1028.5 C232.5 1033 229.5 1037.5 225 1037.5 Z M255 1037.5 C250.5 1037.5 247.5 1033 247.5 1028.5 C247.5 1024 250.5 1019.5 255 1019.5 C259.5 1019.5 262.5 1024 262.5 1028.5 C262.5 1033 259.5 1037.5 255 1037.5 Z" fill="#ffffff" fill-rule="evenodd"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 240 1100)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Discord</tspan></text>
+    <g clip-path="url(#clip-path-29)">
+      <g transform="matrix(1.5 0 0 1.5 352 976)">
+        <g filter="url(#filter-22)">
+          <g transform="matrix(0.6666666666666666 0 0 0.6666666666666666 -234.66666666666666 -650.6666666666666)">
+            <path d="M400 986.5 C379.289 986.5 362.5 1003.289 362.5 1024 C362.5 1044.711 379.289 1061.5 400 1061.5 C420.711 1061.5 437.5 1044.711 437.5 1024 C437.5 1003.289 420.711 986.5 400 986.5 Z M385 1010.5 C381.686 1010.5 379 1013.186 379 1016.5 C379 1019.814 381.686 1022.5 385 1022.5 C388.314 1022.5 391 1019.814 391 1016.5 C391 1013.186 388.314 1010.5 385 1010.5 Z M415 1010.5 C411.686 1010.5 409 1013.186 409 1016.5 C409 1019.814 411.686 1022.5 415 1022.5 C418.314 1022.5 421 1019.814 421 1016.5 C421 1013.186 418.314 1010.5 415 1010.5 Z M382 1033 C394 1049 406 1049 418 1033 L412 1028.5 C404 1038.5 396 1038.5 388 1028.5 Z" fill="#ffffff" fill-rule="evenodd" stroke="#ffffff" stroke-width="1.875" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 400 1100)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Face</tspan></text>
+    <g clip-path="url(#clip-path-30)">
+      <g transform="matrix(1.5 0 0 1.5 512 976)">
+        <g filter="url(#filter-23)">
+          <g transform="matrix(0.6666666666666666 0 0 0.6666666666666666 -341.3333333333333 -650.6666666666666)">
+            <g>
+              <path d="M522.5 1007.5 L522.5 986.5 L543.5 986.5 L543.5 994 L530 994 L530 1007.5 Z M576.5 986.5 L597.5 986.5 L597.5 1007.5 L590 1007.5 L590 994 L576.5 994 Z M522.5 1040.5 L530 1040.5 L530 1054 L543.5 1054 L543.5 1061.5 L522.5 1061.5 Z M590 1040.5 L597.5 1040.5 L597.5 1061.5 L576.5 1061.5 L576.5 1054 L590 1054 Z" fill="#ffffff" fill-rule="evenodd"/>
+              <path d="M560 997.75 C545.503 997.75 533.75 1009.503 533.75 1024 C533.75 1038.497 545.503 1050.25 560 1050.25 C574.497 1050.25 586.25 1038.497 586.25 1024 C586.25 1009.503 574.497 997.75 560 997.75 Z M549.5 1014.55 C547.18 1014.55 545.3 1016.43 545.3 1018.75 C545.3 1021.07 547.18 1022.95 549.5 1022.95 C551.82 1022.95 553.7 1021.07 553.7 1018.75 C553.7 1016.43 551.82 1014.55 549.5 1014.55 Z M570.5 1014.55 C568.18 1014.55 566.3 1016.43 566.3 1018.75 C566.3 1021.07 568.18 1022.95 570.5 1022.95 C572.82 1022.95 574.7 1021.07 574.7 1018.75 C574.7 1016.43 572.82 1014.55 570.5 1014.55 Z M547.4 1030.3 C555.8 1041.5 564.2 1041.5 572.6 1030.3 L568.4 1027.15 C562.8 1034.15 557.2 1034.15 551.6 1027.15 Z" fill="#ffffff" fill-rule="evenodd" stroke="#ffffff" stroke-width="1.312" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 560 1100)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">FaceTracking</tspan></text>
+    <g clip-path="url(#clip-path-31)">
+      <g transform="matrix(1.5 0 0 1.5 672 976)">
+        <g filter="url(#filter-24)">
+          <g transform="matrix(0.6666666666666666 0 0 0.6666666666666666 -448 -650.6666666666666)">
+            <path d="M720 983.5 C714.201 983.5 709.5 988.201 709.5 994 C709.5 999.799 714.201 1004.5 720 1004.5 C725.799 1004.5 730.5 999.799 730.5 994 C730.5 988.201 725.799 983.5 720 983.5 Z M684 1013.5 C684 1010.5 685.5 1009 688.5 1009 L720 1015 L751.5 1009 C754.5 1009 756 1010.5 756 1013.5 C756 1016.5 754.5 1018 751.5 1018 L726 1024 L726 1033 L744 1055.5 C746 1058.5 745.5 1061 742.5 1063 C740.5 1065 738.5 1064.5 736.5 1061.5 L720 1042 L703.5 1061.5 C701.5 1064.5 699.5 1065 697.5 1063 C694.5 1061 694 1058.5 696 1055.5 L714 1033 L714 1024 L688.5 1018 C685.5 1018 684 1016.5 684 1013.5 Z" fill="#ffffff" fill-rule="evenodd" stroke="#ffffff" stroke-width="1.875" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 720 1100)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">MotionCapture</tspan></text>
+    <g clip-path="url(#clip-path-32)">
+      <g transform="matrix(1.5 0 0 1.5 32 1136)">
+        <g filter="url(#filter-25)">
+          <g transform="matrix(0.6666666666666666 0 0 0.6666666666666666 -21.333333333333332 -757.3333333333333)">
+            <path d="M63.5 1145 L96.5 1145 C108.098 1145 117.5 1154.402 117.5 1166 L117.5 1202 C117.5 1213.598 108.098 1223 96.5 1223 L63.5 1223 C51.902 1223 42.5 1213.598 42.5 1202 L42.5 1166 C42.5 1154.402 51.902 1145 63.5 1145 Z M63.5 1155.5 C57.701 1155.5 53 1160.201 53 1166 L53 1202 C53 1207.799 57.701 1212.5 63.5 1212.5 L96.5 1212.5 C102.299 1212.5 107 1207.799 107 1202 L107 1166 C107 1160.201 102.299 1155.5 96.5 1155.5 Z M63.5 1184 C62.222 1182.713 62.222 1180.637 63.5 1179.35 L78.5 1164.35 C79.303 1163.397 80.574 1162.978 81.787 1163.266 C82.999 1163.554 83.946 1164.501 84.234 1165.713 C84.522 1166.926 84.103 1168.197 83.15 1169 L68.15 1184 C66.863 1185.277 64.787 1185.277 63.5 1184 Z M69.5 1197.5 C68.222 1196.213 68.222 1194.137 69.5 1192.85 L90.5 1171.85 C91.81 1170.746 93.748 1170.828 94.96 1172.04 C96.172 1173.252 96.254 1175.19 95.15 1176.5 L74.15 1197.5 C72.863 1198.777 70.787 1198.777 69.5 1197.5 Z" fill="#ffffff" fill-rule="evenodd"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 80 1260)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Mirror</tspan></text>
+    <g clip-path="url(#clip-path-33)">
+      <g transform="matrix(1.5 0 0 1.5 192 1136)">
+        <g filter="url(#filter-26)">
+          <g transform="matrix(0.6666666666666666 0 0 0.6666666666666666 -128 -757.3333333333333)">
+            <path d="M230.454 1148.998 L263.335 1181.879 C264.749 1183.293 265.456 1185.414 265.456 1188.243 L266.517 1206.274 C266.389 1208.562 264.562 1210.389 262.274 1210.517 L244.243 1209.456 C241.414 1209.456 239.293 1208.749 237.879 1207.335 L204.998 1174.454 C202.655 1172.111 202.655 1168.312 204.998 1165.969 L221.969 1148.998 C224.312 1146.655 228.111 1146.655 230.454 1148.998 Z M256.971 1192.485 C254.627 1190.142 250.828 1190.142 248.485 1192.485 C246.142 1194.828 246.142 1198.627 248.485 1200.971 C250.828 1203.314 254.627 1203.314 256.971 1200.971 C259.314 1198.627 259.314 1194.828 256.971 1192.485 Z" fill="#ffffff" fill-rule="evenodd"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 240 1260)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">NameTag</tspan></text>
+    <g clip-path="url(#clip-path-34)">
+      <g transform="matrix(1.5 0 0 1.5 352 1136)">
+        <g filter="url(#filter-27)">
+          <g transform="matrix(0.6666666666666666 0 0 0.6666666666666666 -234.66666666666666 -757.3333333333333)">
+            <path d="M397 1161.5 L371.5 1203.5 L379 1208 L404.5 1166 Z M403 1161.5 L395.5 1166 L421 1208 L428.5 1203.5 Z M374.5 1208 L374.5 1217 L425.5 1217 L425.5 1208 Z M400 1143.5 C392.544 1143.5 386.5 1149.544 386.5 1157 C386.5 1164.456 392.544 1170.5 400 1170.5 C407.456 1170.5 413.5 1164.456 413.5 1157 C413.5 1149.544 407.456 1143.5 400 1143.5 Z M370 1200.5 C363.373 1200.5 358 1205.873 358 1212.5 C358 1219.127 363.373 1224.5 370 1224.5 C376.627 1224.5 382 1219.127 382 1212.5 C382 1205.873 376.627 1200.5 370 1200.5 Z M430 1200.5 C423.373 1200.5 418 1205.873 418 1212.5 C418 1219.127 423.373 1224.5 430 1224.5 C436.627 1224.5 442 1219.127 442 1212.5 C442 1205.873 436.627 1200.5 430 1200.5 Z" fill="#ffffff" stroke="#ffffff" stroke-width="1.875" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 400 1260)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Network</tspan></text>
+    <g clip-path="url(#clip-path-35)">
+      <g>
+        <path d="M522.5 1169 C543.718 1149.553 576.282 1149.553 597.5 1169 M534.5 1184 C548.883 1170.661 571.117 1170.661 585.5 1184 M546.5 1199 C554.045 1191.762 565.955 1191.762 573.5 1199" fill="none" stroke="#ffffff" stroke-width="8.25" stroke-linecap="round"/>
+        <circle cx="560" cy="1214" r="6" fill="#ffffff"/>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 560 1260)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Performance</tspan></text>
+    <g clip-path="url(#clip-path-36)">
+      <g>
+        <path d="M694.35 1212.215 L694.35 1149.8 C694.35 1147.675 696.073 1145.952 698.197 1145.952 L741.802 1145.952 C743.927 1145.952 745.65 1147.675 745.65 1149.8 L745.65 1210.505" fill="none" stroke="#ffffff" stroke-width="5.13" stroke-linecap="round"/>
+        <path d="M701.19 1154.93 C701.19 1152.65 702.33 1151.795 704.61 1152.365 L735.39 1160.915 C737.67 1161.599 738.81 1163.081 738.81 1165.361 L738.81 1220.081 C738.81 1222.589 737.556 1223.501 735.048 1222.817 L704.268 1214.267 C702.216 1213.697 701.19 1212.215 701.19 1209.821 Z M726.84 1185.71 C724.479 1185.71 722.565 1187.624 722.565 1189.985 C722.565 1192.346 724.479 1194.26 726.84 1194.26 C729.201 1194.26 731.115 1192.346 731.115 1189.985 C731.115 1187.624 729.201 1185.71 726.84 1185.71 Z" fill="#ffffff" fill-rule="evenodd"/>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 720 1260)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Rooms</tspan></text>
+    <g clip-path="url(#clip-path-37)">
+      <g transform="matrix(1.5 0 0 1.5 32 1296)">
+        <g filter="url(#filter-28)">
+          <g transform="matrix(0.6666666666666666 0 0 0.6666666666666666 -21.333333333333332 -864)">
+            <path d="M110.224 1325.114 C107.52 1320.786 101.82 1319.47 97.492 1322.174 C93.164 1324.878 91.848 1330.579 94.553 1334.907 C97.257 1339.234 102.957 1340.55 107.285 1337.846 C111.613 1335.142 112.929 1329.441 110.224 1325.114 Z M71.048 1312.237 C73.287 1310.838 75.106 1311.258 76.505 1313.497 L86.717 1339.803 L105.884 1360.513 C107.283 1362.752 106.863 1364.571 104.624 1365.97 C102.385 1367.369 100.566 1366.949 99.167 1364.71 L82.798 1348.478 L76.081 1352.675 L67.684 1376.6 C66.378 1379.492 64.279 1380.284 61.387 1378.978 C58.962 1378.418 58.403 1376.693 59.709 1373.801 L66.567 1352.394 L44.32 1349.174 C41.148 1349.08 39.843 1347.821 40.403 1345.395 C40.496 1342.224 42.129 1340.685 45.3 1340.779 L70.485 1343.719 L77.202 1339.522 L69.788 1317.694 C68.389 1315.455 68.809 1313.636 71.048 1312.237 Z" fill="#ffffff" fill-rule="evenodd" stroke="#ffffff" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 80 1420)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Ragdoll</tspan></text>
+    <g clip-path="url(#clip-path-38)">
+      <path d="M240 1303.5 C244 1325.5 257.5 1339 280.5 1344 C257.5 1348 244 1361.5 240 1384.5 C235 1361.5 221.5 1348 199.5 1344 C221.5 1339 235 1325.5 240 1303.5 Z M268.5 1302 C269.5 1308 273 1311.5 279 1312.5 C273 1313.5 269.5 1317 268.5 1323 C267.5 1317 264 1313.5 258 1312.5 C264 1311.5 267.5 1308 268.5 1302 Z" fill="#ffffff" fill-rule="evenodd" stroke="#ffffff" stroke-width="1.875" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text transform="matrix(1 0 0 1 240 1420)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">VisualEffects</tspan></text>
+    <g clip-path="url(#clip-path-39)">
+      <g transform="matrix(1.5 0 0 1.5 352 1296)">
+        <g filter="url(#filter-29)">
+          <g transform="matrix(0.6666666666666666 0 0 0.6666666666666666 -234.66666666666666 -864)">
+            <path d="M364 1312.5 L436 1312.5 C440.142 1312.5 443.5 1315.858 443.5 1320 L443.5 1363.5 C443.5 1367.642 440.142 1371 436 1371 L364 1371 C359.858 1371 356.5 1367.642 356.5 1363.5 L356.5 1320 C356.5 1315.858 359.858 1312.5 364 1312.5 Z M391 1326 L391 1359 L416.5 1342.5 Z M382 1377 L418 1377 L418 1384.5 L382 1384.5 Z" fill="#ffffff" fill-rule="evenodd" stroke="#ffffff" stroke-width="1.875" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 400 1420)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Stream</tspan></text>
+    <g clip-path="url(#clip-path-40)">
+      <g transform="matrix(1.5 0 0 1.5 512 1296)">
+        <g filter="url(#filter-30)">
+          <g transform="matrix(0.6666666666666666 0 0 0.6666666666666666 -341.3333333333333 -864)">
+            <polygon points="524,1315.5 596,1315.5 596,1332 587,1332 587,1324.5 566,1324.5 566,1372.5 578,1372.5 578,1381.5 542,1381.5 542,1372.5 554,1372.5 554,1324.5 533,1324.5 533,1332 524,1332" fill="#ffffff" fill-rule="evenodd" stroke="#ffffff" stroke-width="1.875" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 560 1420)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">TextOverlay</tspan></text>
+    <g clip-path="url(#clip-path-41)">
+      <g transform="matrix(1.5 0 0 1.5 672 1296)">
+        <g filter="url(#filter-31)">
+          <g transform="matrix(0.6666666666666666 0 0 0.6666666666666666 -448 -864)">
+            <g>
+              <path d="M682.5 1327.5 L682.5 1306.5 L703.5 1306.5 L703.5 1314 L690 1314 L690 1327.5 Z M736.5 1306.5 L757.5 1306.5 L757.5 1327.5 L750 1327.5 L750 1314 L736.5 1314 Z M682.5 1360.5 L690 1360.5 L690 1374 L703.5 1374 L703.5 1381.5 L682.5 1381.5 Z M750 1360.5 L757.5 1360.5 L757.5 1381.5 L736.5 1381.5 L736.5 1374 L750 1374 Z" fill="#ffffff" fill-rule="evenodd"/>
+              <path d="M720 1316.46 C716.057 1316.46 712.86 1319.657 712.86 1323.6 C712.86 1327.543 716.057 1330.74 720 1330.74 C723.943 1330.74 727.14 1327.543 727.14 1323.6 C727.14 1319.657 723.943 1316.46 720 1316.46 Z M695.52 1336.86 C695.52 1334.82 696.54 1333.8 698.58 1333.8 L720 1337.88 L741.42 1333.8 C743.46 1333.8 744.48 1334.82 744.48 1336.86 C744.48 1338.9 743.46 1339.92 741.42 1339.92 L724.08 1344 L724.08 1350.12 L736.32 1365.42 C737.68 1367.46 737.34 1369.16 735.3 1370.52 C733.94 1371.88 732.58 1371.54 731.22 1369.5 L720 1356.24 L708.78 1369.5 C707.42 1371.54 706.06 1371.88 704.7 1370.52 C702.66 1369.16 702.32 1367.46 703.68 1365.42 L715.92 1350.12 L715.92 1344 L698.58 1339.92 C696.54 1339.92 695.52 1338.9 695.52 1336.86 Z" fill="#ffffff" fill-rule="evenodd" stroke="#ffffff" stroke-width="1.275" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 720 1420)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Tracking</tspan></text>
+    <g clip-path="url(#clip-path-42)">
+      <g transform="matrix(1.5 0 0 1.5 32 1456)">
+        <g filter="url(#filter-32)">
+          <g transform="matrix(0.6666666666666666 0 0 0.6666666666666666 -21.333333333333332 -970.6666666666666)">
+            <g>
+              <path d="M57.5 1517.5 C49.216 1517.914 42.164 1511.534 41.75 1503.25 C41.336 1494.966 47.716 1487.914 56 1487.5 C60.178 1479.041 69.19 1474.087 78.571 1475.092 C87.951 1476.097 95.709 1482.848 98 1492 C103.156 1489.433 109.372 1490.42 113.479 1494.458 C117.587 1498.495 118.681 1504.693 116.203 1509.892 C113.726 1515.092 108.223 1518.147 102.5 1517.5 Z" fill="#ffffff" fill-rule="evenodd"/>
+              <line x1="59" y1="1528" x2="53" y2="1541.5" fill="none" stroke="#ffffff" stroke-width="7.5" stroke-linecap="round"/>
+              <line x1="78.5" y1="1528" x2="72.5" y2="1541.5" fill="none" stroke="#ffffff" stroke-width="7.5" stroke-linecap="round"/>
+              <line x1="98" y1="1528" x2="92" y2="1541.5" fill="none" stroke="#ffffff" stroke-width="7.5" stroke-linecap="round"/>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 80 1580)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Weather</tspan></text>
+    <g clip-path="url(#clip-path-43)">
+      <g transform="matrix(1.5 0 0 1.5 192 1456)">
+        <g filter="url(#filter-33)">
+          <g transform="matrix(0.6666666666666666 0 0 0.6666666666666666 -128 -970.6666666666666)">
+            <path d="M240 1465 C248.284 1465 255 1471.716 255 1480 L255 1504 C255 1512.284 248.284 1519 240 1519 C231.716 1519 225 1512.284 225 1504 L225 1480 C225 1471.716 231.716 1465 240 1465 Z M210 1498 L217.5 1498 L217.5 1504 C217.5 1516.426 227.574 1526.5 240 1526.5 C252.426 1526.5 262.5 1516.426 262.5 1504 L262.5 1498 L270 1498 L270 1504 C269.998 1519.117 258.748 1531.87 243.75 1533.76 L243.75 1540 L255.75 1540 L255.75 1546 L224.25 1546 L224.25 1540 L236.25 1540 L236.25 1533.76 C221.252 1531.87 210.002 1519.117 210 1504 Z" fill="#ffffff" fill-rule="evenodd"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <text transform="matrix(1 0 0 1 240 1580)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Voice</tspan></text>
+    <image width="197" height="203" transform="matrix(0.358 0 0 0.358 205.193 667.636)" preserveAspectRatio="none" xlink:href="data:image/png;base64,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"/>
+    <text transform="matrix(1 0 0 1 240.482 780)" x="0" y="0" xml:space="preserve" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle"><tspan x="0" y="0">Restart</tspan></text>
+  </g>
+</svg>

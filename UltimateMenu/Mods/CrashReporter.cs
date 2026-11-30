@@ -283,6 +283,7 @@ namespace UltimateMenu
                 }
                 if(_manualStatus.Length>0)ui.Label(I18n.T(_manualStatus),Theme.Dim,9);
             }, centerTitle: true);
+            ui.DrawExplorerButton("CrashReports");
         }
     }
 }

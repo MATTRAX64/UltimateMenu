@@ -16,11 +16,12 @@ namespace UltimateMenu
         static Dictionary<string, string> _english;
         static Lang _loaded = (Lang)(-1);
         static readonly Dictionary<string, string[]> Overrides = new Dictionary<string, string[]>();
+        internal static bool HasLanguageChoice => MenuPrefs.GetInt("MUM_LanguageOnboardingDone", 0) == 1 && (uint)MenuPrefs.GetInt("MUM_Lang", -1) <= (uint)Lang.Hu;
         public static Lang Current
         {
             get
             {
-                int value = MenuPrefs.GetInt("MUM_Lang", (int)Lang.Fr);
+                int value = MenuPrefs.GetInt("MUM_Lang", -1);
                 return value >= 0 && value <= (int)Lang.Hu ? (Lang)value : Lang.Fr;
             }
             set

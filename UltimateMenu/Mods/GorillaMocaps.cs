@@ -527,6 +527,7 @@ namespace UltimateMenu
         void DrawPage(MenuUI ui){SnapshotPage();DrawPageBody(ui);}
         void DrawPageBody(MenuUI ui)
         {
+            ui.DrawExplorerButton("GorillaMocap");
             if(!recording&&!_isSaving&&Time.unscaledTime>=_nextPlayersRefresh){_nextPlayersRefresh=Time.unscaledTime+2f;RefreshPlayers();}
             ui.BeginCard();
             ui.StatusPill(recording?I18n.T("Mocap.Recording"):I18n.T("Mocap.Stopped"),recording);

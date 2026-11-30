@@ -185,6 +185,7 @@ namespace UltimateMenu
 
         void DrawPage(MenuUI ui)
         {
+            ui.DrawExplorerButton("GorillaStreams");
             ui.BeginCard();
             bool hidden = ui.Toggle(I18n.T("Stream.Hidden"),Hidden);
             if(hidden!=Hidden) { Hidden=hidden; ExportForObs(); }

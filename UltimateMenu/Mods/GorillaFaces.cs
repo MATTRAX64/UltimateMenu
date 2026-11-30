@@ -194,6 +194,7 @@ namespace UltimateMenu
         }
         void DrawPage(MenuUI ui)
         {
+            ui.DrawExplorerButton("GorillaFaces");
             if (Time.frameCount - _lastDrawFrame > 1) RefreshFileList();
             _lastDrawFrame = Time.frameCount;
             ui.Section(I18n.T("Face.Section"));

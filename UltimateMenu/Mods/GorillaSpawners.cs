@@ -775,6 +775,11 @@ namespace UltimateMenu
 
         void DrawPage(MenuUI ui)
         {
+            ui.DrawExplorerButton("GorillaSpawners");
+            ui.BeginCard();
+            if (ui.Btn(I18n.T("Spawner.FindObjects")))
+                Application.OpenURL("https://github.com/MATTRAX64/UltimateMenu/tree/main/GorillaSpawners_3D_Objects");
+            ui.EndCard();
             if(ui.Btn(I18n.T("Spawner.SaveState"),ui.TB3,Theme.Text))SaveAll();
             if (!_handsReady) { ui.BeginCard(); ui.Label(I18n.T("Spawner.VRWarning"), Theme.Red, 9); ui.EndCard(); ui.Space(4); }
             ui.Section(I18n.T("Spawner.Files") + " (" + _availFiles.Count + " " + I18n.T("Spawner.Found") + ")");
@@ -887,6 +892,10 @@ namespace UltimateMenu
     {
         const string ObjectsKey="UltimateMenu.Objects1";
         const int MaxReplicas=48;
+        const int MaxPublishedObjects=15;
+        const string ObjectPosesKey="UltimateMenu.ObjectPoses1";
+        readonly Dictionary<int,SharedObjectState> _publishedObjects=new Dictionary<int,SharedObjectState>();
+        readonly Dictionary<int,SharedObjectState> _sentPoses=new Dictionary<int,SharedObjectState>();
         sealed class NetworkFile { public string Path="",Hash="";public long Length,Ticks; }
         sealed class ObjectSample { public float Time;public Vector3 Position,Scale;public Quaternion Rotation; }
         sealed class ObjectReplica
@@ -899,9 +908,9 @@ namespace UltimateMenu
         }
         sealed class ObjectPeer
         {
-            public int Actor;
+            public int Actor, Revision;
             public string Name="";
-            public object? Packet;
+            public object? Packet, PosePacket;
             public readonly Dictionary<int,ObjectReplica> Objects=new Dictionary<int,ObjectReplica>();
         }
         bool _objectNetwork => GorillaNetwork.SharingEnabled;
@@ -913,9 +922,8 @@ namespace UltimateMenu
         Task<Dictionary<string,NetworkFile>>? _fileHashTask;
         Player? _objectPublisher;
         Room? _objectRoom;
-        byte[]? _lastObjectPacket;
         int _nextObjectId,_objectRevision;
-        float _nextObjectPoll,_nextObjectHeartbeat,_nextFileScan;
+        float _nextObjectPoll,_nextObjectSnapshot,_nextFileScan;
         SpawnedObject[] _networkUiLocal=Array.Empty<SpawnedObject>();
         KeyValuePair<ObjectPeer,ObjectReplica>[] _networkUiRemote=Array.Empty<KeyValuePair<ObjectPeer,ObjectReplica>>();
 
@@ -986,7 +994,7 @@ namespace UltimateMenu
             var states=new List<SharedObjectState>();
             foreach(var local in _objects)
             {
-                if(states.Count>=SharedObjectPacket.MaxObjects)break;
+                if(states.Count>=MaxPublishedObjects)break;
                 if(local.Root==null||!local.Root.activeInHierarchy||!_networkFiles.TryGetValue(NetworkFilePath(local.SourcePath),out var file))continue;
                 if(!_objectIds.TryGetValue(local,out int id))_objectIds[local]=id=++_nextObjectId;
                 var t=local.Root.transform;var p=t.position;var q=t.rotation;var s=t.localScale;
@@ -994,10 +1002,72 @@ namespace UltimateMenu
                 var state=new SharedObjectState{Id=id,Asset=file.Hash,Name=ObjectName(file.Path),Bounds=bounds,Pose=new[]{p.x,p.y,p.z,q.x,q.y,q.z,q.w,s.x,s.y,s.z}};
                 if(SharedObjectPacket.Valid(state))states.Add(state);
             }
-            byte[] comparable=SharedObjectPacket.Encode(0,states);
-            if(_lastObjectPacket!=null&&comparable.SequenceEqual(_lastObjectPacket)&&Time.unscaledTime<_nextObjectHeartbeat)return;
-            if(player.SetCustomProperties(new Hashtable{{ObjectsKey,SharedObjectPacket.Encode(++_objectRevision,states)}}))
-            {_lastObjectPacket=comparable;_nextObjectHeartbeat=Time.unscaledTime+2;}
+            bool inventoryChanged=states.Count!=_publishedObjects.Count ||
+                states.Any(state=>!_publishedObjects.TryGetValue(state.Id,out var previous)||previous.Asset!=state.Asset);
+            var changed=states.Where(state=>!_sentPoses.TryGetValue(state.Id,out var previous)||PoseChanged(previous,state)).ToList();
+            if(inventoryChanged || (_sentPoses.Count>0 && Time.unscaledTime>=_nextObjectSnapshot))
+            {
+                int revision=_objectRevision+1;
+                if(!player.SetCustomProperties(new Hashtable{
+                    {ObjectsKey,SharedObjectPacket.Encode(revision,states)},{ObjectPosesKey,null}}))return;
+                _objectRevision=revision;
+                _publishedObjects.Clear();
+                foreach(var state in states)_publishedObjects.Add(state.Id,state);
+                _sentPoses.Clear();
+                _nextObjectSnapshot=Time.unscaledTime+2f;
+                return;
+            }
+            if(!inventoryChanged)
+                changed.RemoveAll(state=>!_sentPoses.ContainsKey(state.Id)&&!PoseChanged(_publishedObjects[state.Id],state));
+            if(changed.Count==0)return;
+            if(player.SetCustomProperties(new Hashtable{{ObjectPosesKey,EncodePoses(_objectRevision,changed)}}))
+                foreach(var state in changed)_sentPoses[state.Id]=state;
+        }
+
+        static bool PoseChanged(SharedObjectState before,SharedObjectState after)
+        {
+            for(int i=0;i<10;i++)
+                if(Math.Abs(before.Pose[i]-after.Pose[i])>(i<3?.005f:.003f))return true;
+            return false;
+        }
+
+        static byte[] EncodePoses(int revision,List<SharedObjectState> states)
+        {
+            using var stream=new MemoryStream();
+            using var writer=new BinaryWriter(stream);
+            writer.Write(revision);
+            foreach(var state in states)
+            {
+                writer.Write(state.Id);
+                foreach(float value in state.Pose)writer.Write(value);
+            }
+            return stream.ToArray();
+        }
+
+        static void ApplyPoses(ObjectPeer peer,object packet,int revision)
+        {
+            if(!(packet is byte[] bytes)||bytes.Length<48||bytes.Length>4+44*MaxPublishedObjects||(bytes.Length-4)%44!=0)return;
+            using var reader=new BinaryReader(new MemoryStream(bytes,false));
+            if(reader.ReadInt32()!=revision)return;
+            while(reader.BaseStream.Position<bytes.Length)
+            {
+                int id=reader.ReadInt32();
+                var pose=new float[10];
+                for(int i=0;i<pose.Length;i++)pose[i]=reader.ReadSingle();
+                if(!peer.Objects.TryGetValue(id,out var replica))continue;
+                var previous=replica.State;
+                var state=new SharedObjectState{Id=id,Asset=previous.Asset,Name=previous.Name,Bounds=previous.Bounds,Pose=pose};
+                if(SharedObjectPacket.Valid(state))UpdateReplicaPose(replica,state);
+            }
+        }
+
+        static void UpdateReplicaPose(ObjectReplica replica,SharedObjectState state)
+        {
+            bool moved=replica.State==null||!replica.State.Pose.SequenceEqual(state.Pose);
+            replica.State=state;
+            if(!moved)return;
+            replica.Samples.Add(ObjectPose(state));
+            if(replica.Samples.Count>16)replica.Samples.RemoveAt(0);
         }
 
         static float[] ObjectBounds(GameObject root)
@@ -1030,14 +1100,20 @@ namespace UltimateMenu
                 if(player==null||player.IsLocal||GorillaNetwork.VersionFor(player.ActorNumber).Length==0)continue;
                 object packet=player.CustomProperties[ObjectsKey];
                 if(packet==null)continue;
-                if(_objectPeers.TryGetValue(player.ActorNumber,out var peer)&&ReferenceEquals(peer.Packet,packet)){alive.Add(player.ActorNumber);continue;}
-                if(!SharedObjectPacket.TryRead(packet,out _,out var states))continue;
+                object poses=player.CustomProperties[ObjectPosesKey];
+                if(_objectPeers.TryGetValue(player.ActorNumber,out var peer)&&ReferenceEquals(peer.Packet,packet))
+                {
+                    alive.Add(player.ActorNumber);
+                    if(!ReferenceEquals(peer.PosePacket,poses)){peer.PosePacket=poses;ApplyPoses(peer,poses,peer.Revision);}
+                    continue;
+                }
+                if(!SharedObjectPacket.TryRead(packet,out int revision,out var states))continue;
                 if(peer==null)
                 {
                     if(_objectPeers.Count>=32)continue;
                     peer=new ObjectPeer{Actor=player.ActorNumber};_objectPeers[player.ActorNumber]=peer;
                 }
-                alive.Add(player.ActorNumber);peer.Packet=packet;peer.Name=NameContent.Plain(player.NickName??"");
+                alive.Add(player.ActorNumber);peer.Packet=packet;peer.Revision=revision;peer.Name=NameContent.Plain(player.NickName??"");
                 if(peer.Name.Length>32)peer.Name=peer.Name.Substring(0,32);
                 var ids=new HashSet<int>();
                 foreach(var state in states)
@@ -1045,10 +1121,10 @@ namespace UltimateMenu
                     ids.Add(state.Id);
                     if(peer.Objects.TryGetValue(state.Id,out var replica)&&replica.State.Asset!=state.Asset){DestroyReplica(replica);peer.Objects.Remove(state.Id);replica=null;}
                     if(replica==null){replica=new ObjectReplica();peer.Objects[state.Id]=replica;}
-                    replica.State=state;if(replica.Marker!=null)replica.Marker.text=state.Name;replica.Samples.Add(ObjectPose(state));
-                    if(replica.Samples.Count>16)replica.Samples.RemoveAt(0);
+                    UpdateReplicaPose(replica,state);if(replica.Marker!=null)replica.Marker.text=state.Name;
                 }
                 foreach(int id in peer.Objects.Keys.Where(id=>!ids.Contains(id)).ToArray()){DestroyReplica(peer.Objects[id]);peer.Objects.Remove(id);}
+                peer.PosePacket=poses;ApplyPoses(peer,poses,revision);
             }
             foreach(int actor in _objectPeers.Keys.Where(actor=>!alive.Contains(actor)).ToArray())
             {foreach(var replica in _objectPeers[actor].Objects.Values)DestroyReplica(replica);_objectPeers.Remove(actor);}
@@ -1127,8 +1203,8 @@ namespace UltimateMenu
         void CleanupObjectNetwork()
         {
             if(_objectPublisher!=null&&PhotonNetwork.InRoom&&ReferenceEquals(_objectPublisher,PhotonNetwork.LocalPlayer))
-                try{_objectPublisher.SetCustomProperties(new Hashtable{{ObjectsKey,null}});}catch(Exception e){Log.Err("Shared object cleanup",e);}
-            _objectPublisher=null;_lastObjectPacket=null;_objectRoom=null;_nextObjectHeartbeat=0;
+                try{_objectPublisher.SetCustomProperties(new Hashtable{{ObjectsKey,null},{ObjectPosesKey,null}});}catch(Exception e){Log.Err("Shared object cleanup",e);}
+            _objectPublisher=null;_publishedObjects.Clear();_sentPoses.Clear();_objectRoom=null;_nextObjectSnapshot=0;
             foreach(var peer in _objectPeers.Values)foreach(var replica in peer.Objects.Values)DestroyReplica(replica);
             _objectPeers.Clear();
         }

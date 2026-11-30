@@ -110,14 +110,14 @@ namespace UltimateMenu
                 return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "");
         }
 
-        internal static string BuildInstallScript(string current, string pending, string sourceHash, string targetHash, int processId)
+        internal static string BuildInstallScript(string current, string pending, string destination, string sourceHash, string targetHash, int processId)
         {
             current = Path.GetFullPath(current); pending = Path.GetFullPath(pending);
             if (!string.Equals(Path.GetDirectoryName(current), Path.GetDirectoryName(pending), StringComparison.OrdinalIgnoreCase) ||
                 !pending.EndsWith(".pending", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Update paths must share the plugin folder");
             return "$ErrorActionPreference='Stop'\n" + WorkerHashFunction +
-                "$target=" + Quote(current) + "\n$pending=" + Quote(pending) + "\n" +
+                "$target=" + Quote(current) + "\n$pending=" + Quote(pending) + "\n$destination=" + Quote(destination) + "\n" +
                 "try {\n" +
                 "try { $game=[System.Diagnostics.Process]::GetProcessById(" + processId + "); $game.WaitForExit() } catch [System.ArgumentException] {}\n" +
                 // Do not replace a file already changed by a manual installation.
@@ -125,36 +125,86 @@ namespace UltimateMenu
                 "if ((FileHash $pending) -ne " + Quote(sourceHash) + ") { throw 'Pending hash mismatch' }\n" +
                 "if ((FileHash $target) -ne " + Quote(targetHash) + ") { throw 'Installed DLL changed; update cancelled' }\n" +
                 "$done=$false\nfor ($attempt=0; $attempt -lt 30; $attempt++) {\n" +
-                "try { [System.IO.File]::Replace($pending,$target,$null); $done=$true; break } catch { Start-Sleep -Milliseconds 500 }\n}\n" +
+                "try {\n" +
+                "if ([IO.File]::Exists($destination)) { throw 'Versioned DLL already exists' }\n" +
+                "$backup=$pending+'.backup'; [IO.File]::Move($target,$backup)\n" +
+                "try { [IO.File]::Move($pending,$destination) } catch { [IO.File]::Move($backup,$target); throw }\n" +
+                "$done=$true; Remove-Item -LiteralPath $backup -ErrorAction SilentlyContinue; break\n" +
+                "} catch { Start-Sleep -Milliseconds 500 }\n}\n" +
                 "if (!$done) { throw 'DLL replacement failed; original retained' }\n" +
-                "} catch { exit 1 }\n";
+                "} catch { [System.IO.File]::WriteAllText($pending+'-error.txt', [string]$_); exit 1 }\n";
         }
 
         internal static void Stage(byte[] data, Version published)
         {
             if (data == null || data.Length < 1024 || data.Length > MaxBytes) throw new InvalidDataException("Invalid DLL size");
             string current = PluginDllPath;
-            string pending = current + ".pending";
-            if (File.Exists(pending)) throw new IOException("An update is already staged");
+            string destination = VersionedPath(current, published);
+            string pending = destination + ".pending";
+            if (FindPending(current) != null) throw new IOException("An update is already staged");
             try
             {
                 File.WriteAllBytes(pending, data);
                 Version downloaded = ReadVersion(pending);
-                if (downloaded != published || !Log.TryReleaseVersion(Log.PluginVersion, out var installed) || downloaded <= installed || downloaded <= ReadVersion(current))
+                if (downloaded != published || !Log.TryReleaseVersion(Log.PluginVersion, out var installed) || !CanInstall(downloaded, installed) || !CanInstall(downloaded, ReadVersion(current)))
                     throw new InvalidDataException("Downloaded version is not the announced newer version");
-                string script = BuildInstallScript(current, pending, Hash(pending), Hash(current), Process.GetCurrentProcess().Id);
+                string script = BuildInstallScript(current, pending, VersionedPath(current, ReadVersion(pending)), Hash(pending), Hash(current), Process.GetCurrentProcess().Id);
                 StartWorker(script);
             }
             catch { if (File.Exists(pending)) File.Delete(pending); throw; }
         }
 
+        static bool CanInstall(Version target, Version current) =>
+            target > current || (target < current && "v" + target.ToString(3) == Log.TestRelease);
+
+        static string VersionedPath(string current, Version version) =>
+            Path.Combine(Path.GetDirectoryName(current), "UltimateMenu v" + version.ToString(3) + ".dll");
+
+        static string FindPending(string current)
+        {
+            string legacy = current + ".pending";
+            if (File.Exists(legacy)) return legacy;
+            foreach (string file in Directory.GetFiles(Path.GetDirectoryName(current), "UltimateMenu v*.dll.pending"))
+            {
+                try
+                {
+                    var version = ReadVersion(file);
+                    if (CanInstall(version, ReadVersion(current)) &&
+                        string.Equals(file, VersionedPath(current, version) + ".pending", StringComparison.OrdinalIgnoreCase))
+                        return file;
+                }
+                catch (Exception error) { Log.Err("Pending DLL validation", error); }
+            }
+            return null;
+        }
+
+        internal static bool RestartAfterUpdate()
+        {
+            string current = PluginDllPath, pending = FindPending(PluginDllPath);
+            try
+            {
+                if (pending == null) return false;
+                string expected = Hash(pending);
+                string script = "$ErrorActionPreference='Stop'\n" + WorkerHashFunction +
+                    "try { [System.Diagnostics.Process]::GetProcessById(" + Process.GetCurrentProcess().Id +
+                    ").WaitForExit() } catch [System.ArgumentException] {}\n" +
+                    "$target=" + Quote(VersionedPath(current, ReadVersion(pending))) + "\n$pending=" + Quote(pending) + "\n" +
+                    "for ($attempt=0; $attempt -lt 60; $attempt++) {\n" +
+                    "if (!(Test-Path -LiteralPath $pending) -and (Test-Path -LiteralPath $target) -and (FileHash $target) -eq " + Quote(expected) + ") {\n" +
+                    "Start-Process 'steam://run/1533390'; exit\n}\nStart-Sleep -Milliseconds 500\n}\n";
+                StartWorker(script);
+                return true;
+            }
+            catch (Exception error) { Log.Err("Restart after update", error); return false; }
+        }
+
         internal static bool ResumePending()
         {
-            string current = PluginDllPath, pending = current + ".pending";
-            if (!File.Exists(pending)) return false;
-            if (new FileInfo(pending).Length > MaxBytes || ReadVersion(pending) <= ReadVersion(current))
+            string current = PluginDllPath, pending = FindPending(PluginDllPath);
+            if (pending == null) return false;
+            if (new FileInfo(pending).Length > MaxBytes || !CanInstall(ReadVersion(pending), ReadVersion(current)))
                 throw new InvalidDataException("Pending update is invalid or older");
-            StartWorker(BuildInstallScript(current, pending, Hash(pending), Hash(current), Process.GetCurrentProcess().Id));
+            StartWorker(BuildInstallScript(current, pending, VersionedPath(current, ReadVersion(pending)), Hash(pending), Hash(current), Process.GetCurrentProcess().Id));
             return true;
         }
 

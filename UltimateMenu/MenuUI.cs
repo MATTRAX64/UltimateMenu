@@ -550,7 +550,7 @@ namespace UltimateMenu
         private bool _animOpening;
         private const float AnimDur = 0.10f;
 
-        static readonly string[] NavigationIconNames = { "Home", "Mods", "Settings", "Arrow", "Donation", "Minus", "Plus", "Cross", "Download", "VR", "Sound", "Language", "Sun", "Moon", "Play", "StatCube", "StatActive", "OrbitDot", "Search", "Person", "RangeRing", "Stop", "Pause", "Folder", "Music", "Camera", "Casting", "Discord", "Face", "FaceTracking", "MotionCapture", "Mirror", "NameTag", "Network", "Performance", "Rooms", "Ragdoll", "VisualEffects", "Stream", "TextOverlay", "Tracking", "Weather", "Voice" };
+        static readonly string[] NavigationIconNames = { "Home", "Mods", "Settings", "Arrow", "Donation", "Minus", "Plus", "Cross", "Download", "VR", "Sound", "Language", "Sun", "Moon", "Play", "StatCube", "StatActive", "OrbitDot", "Search", "Person", "RangeRing", "Stop", "Pause", "Folder", "Music", "Camera", "Casting", "Discord", "Face", "FaceTracking", "MotionCapture", "Mirror", "NameTag", "Network", "Performance", "Rooms", "Ragdoll", "VisualEffects", "Stream", "TextOverlay", "Tracking", "Weather", "Voice", "Restart" };
         private readonly Texture2D[] _navigationIcons = new Texture2D[NavigationIconNames.Length];
 
         static readonly Dictionary<string, string> ModIconNames = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -935,7 +935,7 @@ namespace UltimateMenu
                 try
                 {
                     string name = names[i];
-                    string group = i >= NavigationIcon("Music") ? "Mods." : "";
+                    string group = i >= NavigationIcon("Music") && name != "Restart" ? "Mods." : "";
                     using (var stream = assembly.GetManifestResourceStream("UltimateMenu.Assets.Menu.Icons." + group + name + ".png"))
                     {
                         if (stream == null)
@@ -1051,12 +1051,13 @@ namespace UltimateMenu
             _vrMenuTexture.Release(); Destroy(_vrMenuTexture); _vrMenuTexture = null;
         }
         // Draws the active menu into the desktop view or the VR render texture.
-        bool _menuLayoutReady, _menuLayoutCast, _layoutTutorial, _layoutConsent;
+        bool _menuLayoutReady, _menuLayoutCast, _layoutTutorial, _layoutLanguage, _layoutConsent;
+        internal bool UsesOpaqueOnboarding => _layoutLanguage || _layoutConsent;
         void OnGUI()
         {
             var vr = GorillaInterface.Instance;
             bool cast = vr != null && vr.CastRequested;
-            FrostedBackdrop.Request(CrashReporter.Instance?.ConsentPending != true && _visible && !cast && !MenuStyle.FastInterface && !MenuStyle.LegacyGlass);
+            FrostedBackdrop.Request(!UsesOpaqueOnboarding && _visible && !cast && !MenuStyle.FastInterface && !MenuStyle.LegacyGlass);
             bool frozenCast = cast && (vr.FrozenCast || vr.ClosingCast);
             if (!cast) ReleaseVrTexture();
             if (!_visible && !cast) { _menuLayoutReady = false; _crashConsentShownAt = -1f; return; }
@@ -1067,7 +1068,8 @@ namespace UltimateMenu
                 _menuLayoutReady = true;
                 _menuLayoutCast = cast;
                 _layoutTutorial = cast && vr.TutorialActive;
-                _layoutConsent = !_layoutTutorial && CrashReporter.Instance?.ConsentPending == true && !_crashConsentChoice.HasValue;
+                _layoutLanguage = !_layoutTutorial && !I18n.HasLanguageChoice;
+                _layoutConsent = !_layoutTutorial && !_layoutLanguage && CrashReporter.Instance?.ConsentPending == true && !_crashConsentChoice.HasValue;
             }
             // IMGUI must draw the same screen until Unity starts a new layout pass.
             if (!_menuLayoutReady || _menuLayoutCast != cast) return;
@@ -1213,26 +1215,12 @@ namespace UltimateMenu
             float buttonWidth = Mathf.Min(145f * unit, (width - gap) * .5f);
             var no = new Rect(_rect.center.x - buttonWidth - gap * .5f, center + 111f * unit, buttonWidth, 44f * unit);
             var yes = new Rect(no.xMax + gap, no.y, buttonWidth, no.height);
-            int radius = Mathf.RoundToInt(18f * unit);
             if (_crashConsentShownAt < 0f && Event.current.type == EventType.Repaint)
                 _crashConsentShownAt = Time.unscaledTime;
             float elapsed = _crashConsentShownAt < 0f ? 0f : Time.unscaledTime - _crashConsentShownAt;
             const float consentDelay = 5f;
-            bool ready = elapsed >= consentDelay;
             float fade = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - consentDelay) / .38f));
-            var gray = new Color(.10f, .10f, .10f);
-            UI.DrawRounded(no, Color.Lerp(gray, new Color(.72f, .19f, .22f), fade), radius);
-            UI.DrawRounded(yes, Color.Lerp(gray, new Color(.13f, .59f, .32f), fade), radius);
-            var buttonStyle = UI.Sty(Color.Lerp(new Color(.46f, .46f, .46f), Color.white, fade), 14, true, TextAnchor.MiddleCenter);
-            string noText = I18n.T("Crash.ConsentNo"), yesText = I18n.T("Crash.ConsentYes");
-            if (!ready)
-            {
-                GUI.Label(no, noText, buttonStyle);
-                GUI.Label(yes, yesText, buttonStyle);
-                return;
-            }
-            bool decline = ControlButton(no, noText, buttonStyle);
-            bool accept = ControlButton(yes, yesText, buttonStyle);
+            var (decline, accept) = DrawConfirmationButtons(no, yes, elapsed >= consentDelay, fade);
             if (decline || accept)
             {
                 _crashConsentChoice = accept && !decline;
@@ -1265,7 +1253,7 @@ namespace UltimateMenu
             }
             UI.Scale = Mathf.Min(_rect.width / 600f, _rect.height / 660f);
             float unit = UI.Scale;
-            UI.FontFor(true)?.RequestCharactersInTexture("v" + (Log.PluginVersion ?? "?") + " · Test Out date", UI.Px(13), FontStyle.Normal);
+            UI.FontFor(true)?.RequestCharactersInTexture("v" + (Log.PluginVersion ?? "?") + " · Test", UI.Px(13), FontStyle.Normal);
             float margin = 22f * unit;
             var ev = Event.current;
             Rect dragRect = new Rect(_rect.x, _rect.y, _rect.width, 58f * unit);
@@ -1299,7 +1287,7 @@ namespace UltimateMenu
                 Color panelFill = MenuStyle.Panel;
                 if (!MenuStyle.LegacyGlass && !MenuStyle.FastInterface) panelFill.a = MenuStyle.Light ? .37f : .72f;
                 else if (cast) panelFill.a = 1f;
-                if (showConsent)
+                if (UsesOpaqueOnboarding)
                 {
                     panelFill.a = 1f;
                     UI.DrawRounded(_rect, panelFill, radius);
@@ -1310,6 +1298,7 @@ namespace UltimateMenu
                     Log.PluginName ?? "UltimateMenu", UI.Sty(Theme.Text, 18, true, TextAnchor.MiddleCenter));
 
                 if (showTutorial) { if (tutorialVr != null) DrawFirstRunTutorial(tutorialVr); return; }
+                if (_layoutLanguage) { DrawFirstRunLanguage(); return; }
                 if (showConsent) { DrawCrashConsent(margin, unit); return; }
 
                 if (_nav == -1 && ev.type == EventType.Repaint && _crashConsentChoice.HasValue && reporter != null)
@@ -1317,6 +1306,10 @@ namespace UltimateMenu
                     reporter.SetEnabled(_crashConsentChoice.Value);
                     _crashConsentChoice = null;
                 }
+
+                bool restartPrompt = !_dismissRestartPrompt && Log.DownloadStatusKey == "Release.Restart";
+                bool menuInputEnabled = GUI.enabled;
+                if (restartPrompt) GUI.enabled = false;
 
                 Rect bar = new Rect(_rect.x + margin, _rect.y + 58f * unit, _rect.width - margin * 2f, 44f * unit);
                 UI.DrawGlass(bar, MenuStyle.Surface, Mathf.RoundToInt(22f * unit));
@@ -1365,6 +1358,8 @@ namespace UltimateMenu
                 GUI.Label(new Rect(_rect.x + margin, footerY, 150f * unit, 20f * unit),
                     KeyLayout.Display(_keyMenu) + "  ·  " + I18n.T("Core.close_footer"), UI.Sty(Theme.Dim, 9));
                 GUI.Label(new Rect(_rect.xMax-margin-76f*unit,footerY,76f*unit,28f*unit),FooterClock(),UI.Sty(Theme.Text,11,false,TextAnchor.MiddleRight));
+                GUI.enabled = menuInputEnabled;
+                if (restartPrompt) DrawRestartPrompt();
 
 
             }
@@ -1392,12 +1387,14 @@ namespace UltimateMenu
             => comparison > 0 ? new Color(.76f, .55f, 1f)
                 : comparison < 0 ? new Color(1f, .6f, .2f) : Theme.Text;
 
+        bool _dismissRestartPrompt;
+
         void DrawVersionFooter(float y, float unit)
         {
             bool test = Log.ReleaseStatusKey == "Release.Test";
             bool outdated = Log.ReleaseStatusKey == "Release.Update";
             Color color = ReleaseVersionColor(test ? 1 : outdated ? -1 : 0);
-            string text = "v" + (Log.PluginVersion ?? "?") + (test ? " · Test" : outdated ? " · Out date" : "");
+            string text = "v" + (Log.PluginVersion ?? "?") + (test ? " · Test" : "");
             if (Log.DownloadStatusKey.Length > 0) text = I18n.T(Log.DownloadStatusKey);
             var style = UI.Sty(color, 13, true, TextAnchor.MiddleCenter);
             var keyStyle = UI.Sty(Theme.Dim, 9);
@@ -1405,8 +1402,10 @@ namespace UltimateMenu
             float minX = _rect.x + 22f * unit + Mathf.Max(150f * unit, keyStyle.CalcSize(new GUIContent(keyText)).x) + 12f * unit;
             float maxX = _rect.xMax - 22f * unit - 76f * unit - 12f * unit;
             float available = Mathf.Max(10f, maxX - minX);
-            float iconSize = outdated ? 24f * unit : 0f;
-            float gap = outdated ? 6f * unit : 0f;
+            bool ready = Log.DownloadStatusKey == "Release.Restart";
+            bool showAction = outdated || ready;
+            float iconSize = showAction ? 24f * unit : 0f;
+            float gap = showAction ? 6f * unit : 0f;
             // Fit the full status in its reserved footer area, including the download icon.
             while (style.fontSize > 9 && style.CalcSize(new GUIContent(text)).x + iconSize + gap > available)
                 style.fontSize--;
@@ -1422,19 +1421,41 @@ namespace UltimateMenu
             Rect versionLink = new Rect(left, y, width, labelHeight + 4f * unit);
             if (ControlButton(versionLink, new GUIContent("", "GitHub"), GUIStyle.none))
                 Application.OpenURL("https://github.com/MATTRAX64/UltimateMenu");
-            if (outdated)
+            if (showAction)
             {
                 Rect icon = new Rect(left + width + gap, y, iconSize, iconSize);
                 Color old = GUI.color;
                 GUI.color = new Color(color.r, color.g, color.b, old.a);
-                try { DrawMenuIcon(icon, 8); }
+                try { DrawMenuIcon(icon, NavigationIcon(ready ? "Restart" : "Download")); }
                 finally { GUI.color = old; }
-                if (ControlButton(icon, new GUIContent("", I18n.T("Release.Download")), GUIStyle.none))
+                if (Log.DownloadStatusKey != "Release.Downloading" && ControlButton(icon, new GUIContent("", I18n.T(ready ? "Release.RestartNow" : "Release.Download")), GUIStyle.none))
                 {
-                    if (Log.CanDownload) Log.DownloadUpdate();
-                    else Application.OpenURL(Log.ReleasesUrl);
+                    if (ready) { if (ReleaseUpdater.RestartAfterUpdate()) Application.Quit(); }
+                    else Log.DownloadUpdate();
+
                 }
             }
+        }
+
+        void DrawRestartPrompt()
+        {
+            if (_dismissRestartPrompt || Log.DownloadStatusKey != "Release.Restart") return;
+            float unit = UI.Scale;
+            var box = new Rect(_rect.center.x - 180f * unit, _rect.yMax - 135f * unit, 360f * unit, 88f * unit);
+            var fill = MenuStyle.Panel;
+            fill.a = 1f;
+            UI.DrawRounded(box, fill, 12);
+            GUI.Label(new Rect(box.x, box.y, box.width, 36f * unit),
+                I18n.T("Release.RestartNow"), UI.Sty(Theme.Text, 13, true, TextAnchor.MiddleCenter));
+            var no = new Rect(box.x + 12f * unit, box.y + 40f * unit, 162f * unit, 36f * unit);
+            var yes = new Rect(box.x + 186f * unit, no.y, no.width, no.height);
+            var (decline, accept) = DrawConfirmationButtons(no, yes, true, 1f);
+            if (decline)
+            {
+                _dismissRestartPrompt = true;
+                CancelVrInput();
+            }
+            if (accept && ReleaseUpdater.RestartAfterUpdate()) Application.Quit();
         }
 
         GUISkin GetScrollSkin()
@@ -1653,21 +1674,23 @@ namespace UltimateMenu
             Rect track = GUILayoutUtility.GetRect(1f, 37f * scale, GUILayout.ExpandWidth(true));
             UI.DrawGlass(track, MenuStyle.Input, Mathf.RoundToInt(track.height / 2f));
             float width = track.width / 2f;
-            float slide = MenuStyle.Animate("settings.glass.look", MenuStyle.LegacyGlass ? 1f : 0f, 17f);
+            int current = MenuStyle.LegacyGlass ? 1 : 0;
+            float slide = MenuStyle.Animate("settings.glass.look", current, 17f);
             Rect thumb = new Rect(track.x + width * slide + 3f * scale, track.y + 3f * scale, width - 6f * scale, track.height - 6f * scale);
             UI.DrawGlass(thumb, Theme.Accent, Mathf.RoundToInt(thumb.height / 2f));
             for (int i = 0; i < 2; i++)
             {
                 Rect segment = new Rect(track.x + width * i, track.y, width, track.height);
-                bool legacy = i == 1, selected = legacy == MenuStyle.LegacyGlass;
-                string label = I18n.T(legacy ? "Core.glass_legacy" : "Core.glass_current");
+                bool selected = i == current;
+                string label = i == 0 ? "1.8" : "1.7";
                 DrawSingleLineLabel(segment, label, UI.Sty(selected ? MenuStyle.OnAccent : Theme.Text, 10, true, TextAnchor.MiddleCenter));
                 if (ControlButton(segment, new GUIContent("", label), GUIStyle.none) && (!selected || MenuStyle.FastInterface))
                 {
-                    MenuStyle.LegacyGlass = legacy;
-                    MenuPrefs.SetInt("MUM_LegacyGlass", legacy ? 1 : 0);
+                    MenuStyle.LegacyGlass = i == 1;
+                    MenuPrefs.SetInt("MUM_LegacyGlass", i == 1 ? 1 : 0);
                     if (MenuStyle.FastInterface) { MenuStyle.FastInterface = false; MenuPrefs.SetInt("MUM_FastInterface", 0); }
-                    MenuPrefs.Save(); SoundFX.PlaySound("Moyen");
+                    MenuPrefs.Save();
+                    SoundFX.PlaySound("Moyen");
                 }
             }
         }
@@ -1732,14 +1755,11 @@ namespace UltimateMenu
 
             ExpandableSection(I18n.T("Core.language"), LangName(I18n.Current), ref _langOpen, () =>
             {
-                foreach (Lang lang in System.Enum.GetValues(typeof(Lang)))
-                {
-                    bool sel = I18n.Current == lang;
-                    if (Btn(LangName(lang), TB3, sel ? Theme.Accent : Theme.Text))
-                        I18n.Current = lang;
-                    Space(6);
-                }
+                var grid = GUILayoutUtility.GetRect(1f, 37f * UI.Scale * (LanguageFlags.Length / 2), GUILayout.ExpandWidth(true));
+                Lang selected = DrawLanguageGrid(grid, I18n.Current, "settings-language");
+                if (selected != I18n.Current) I18n.Current = selected;
             });
+
 
             ExpandableSection(I18n.T("Core.font_family"), UI.FontFamilies[UI.FontFamily], ref _fontOpen, () =>
             {
@@ -1769,8 +1789,117 @@ namespace UltimateMenu
 
 
 
+            Space(8);
+            BeginCard();
+            if (Btn(I18n.T("Core.open_data_folder")))
+            {
+                try
+                {
+                    string folder = ReleaseUpdater.DataFolder;
+                    System.IO.Directory.CreateDirectory(folder);
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = folder,
+                        UseShellExecute = true,
+                        Verb = "open"
+                    })?.Dispose();
+                }
+                catch (Exception error) { Log.Err("Open UltimateMenu folder", error); }
+            }
+            DrawExplorerButton("Profile.json", selectFile: true, framed: false);
+            EndCard();
             CrashReporter.Instance?.Draw(this);
             EndCustomScroll(_scrollSettings, outerRect, ref _settingsContentH, 1);
+        }
+
+        internal void DrawExplorerButton(string name, bool selectFile = false, bool framed = true)
+        {
+            string label = selectFile
+                ? string.Format(I18n.T("Core.show_data_file"), name)
+                : I18n.T("Core.open_folder");
+            if (framed) BeginCard();
+            bool clicked = Btn(label);
+            if (framed) EndCard();
+            if (!clicked) return;
+
+            try
+            {
+                string root = ReleaseUpdater.DataFolder;
+                string path = System.IO.Path.Combine(root, name);
+                System.IO.Directory.CreateDirectory(selectFile ? root : path);
+                bool select = selectFile && System.IO.File.Exists(path);
+                string target = selectFile ? root : path;
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"),
+                    Arguments = select ? "/select,\"" + path + "\"" : "\"" + target + "\"",
+                    UseShellExecute = true
+                })?.Dispose();
+            }
+            catch (Exception error) { Log.Err("Open UltimateMenu data", error); }
+        }
+
+        static readonly string[] LanguageFlags = { "fr", "gb", "de", "es", "it", "pt", "jp", "ru", "nl", "pl", "tr", "ua", "cz", "ro", "se", "dk", "fi", "hu" };
+        static readonly string[] ConfirmLanguage = { "Valider", "Confirm", "Bestätigen", "Confirmar", "Conferma", "Confirmar", "決定", "Подтвердить", "Bevestigen", "Potwierdź", "Onayla", "Підтвердити", "Potvrdit", "Confirmă", "Bekräfta", "Bekræft", "Vahvista", "Megerősítés" };
+        readonly Texture2D[] _languageFlags = new Texture2D[LanguageFlags.Length];
+        Lang _pendingLanguage = I18n.Current;
+
+        void DrawFirstRunLanguage()
+        {
+            float unit = UI.Scale;
+            float margin = 22f * unit;
+            var area = new Rect(_rect.x + margin, _rect.y + 60f * unit, _rect.width - 2f * margin, _rect.height - 132f * unit);
+            _pendingLanguage = DrawLanguageGrid(area, _pendingLanguage, "onboarding-language");
+
+            var confirm = new Rect(area.x, _rect.yMax - 60f * unit, area.width, 42f * unit);
+            UI.DrawGlass(confirm, Theme.Accent, Mathf.RoundToInt(14f * unit));
+            var style = UI.Sty(MenuStyle.OnAccent, 13, true, TextAnchor.MiddleCenter);
+            string confirmLabel = ConfirmLanguage[(int)_pendingLanguage];
+            style.font?.RequestCharactersInTexture(confirmLabel, style.fontSize, style.fontStyle);
+            if (confirmLabel.Any(c => style.font != null && !style.font.HasCharacter(c)))
+                style.font = GUI.skin.font;
+            GUI.Label(confirm, confirmLabel, style);
+            if (ControlButton(confirm, new GUIContent("", confirmLabel), GUIStyle.none))
+            {
+                I18n.Current = _pendingLanguage;
+                MenuPrefs.SetInt("MUM_LanguageOnboardingDone", 1);
+                ResetVrFocus();
+            }
+        }
+
+        Lang DrawLanguageGrid(Rect area, Lang current, string animationKey)
+        {
+            float unit = UI.Scale;
+            Lang choice = current;
+            float rowHeight = area.height / (LanguageFlags.Length / 2);
+            float half = area.width * .5f;
+            float column = MenuStyle.Animate(animationKey + "-column", (int)current % 2, 20f);
+            float line = MenuStyle.Animate(animationKey + "-row", (int)current / 2, 20f);
+            int radius = Mathf.RoundToInt(rowHeight * .42f);
+            for (int i = 0; i < LanguageFlags.Length / 2; i++)
+                UI.DrawGlass(new Rect(area.x, area.y + i * rowHeight, area.width, rowHeight - 4f * unit),
+                    MenuStyle.Input, radius);
+            UI.DrawGlass(new Rect(area.x + column * half + 3f * unit, area.y + line * rowHeight + 2f * unit,
+                half - 6f * unit, rowHeight - 8f * unit), Theme.Accent, radius);
+            for (int i = 0; i < LanguageFlags.Length; i++)
+            {
+                Lang lang = (Lang)i;
+                var row = new Rect(area.x + i % 2 * half, area.y + i / 2 * rowHeight, half, rowHeight - 4f * unit);
+                bool selected = current == lang;
+                string label = LangName(lang);
+                var text = new Rect(row.x + 12f * unit, row.y, row.width - 52f * unit, row.height);
+                var labelStyle = UI.Sty(selected ? MenuStyle.OnAccent : Theme.Text, 10, true, TextAnchor.MiddleLeft);
+                labelStyle.font?.RequestCharactersInTexture(label, labelStyle.fontSize, labelStyle.fontStyle);
+                if (label.Any(c => labelStyle.font != null && !labelStyle.font.HasCharacter(c)))
+                    labelStyle.font = GUI.skin.font;
+                GUI.Label(text, label, labelStyle);
+                if (_languageFlags[i] == null) _languageFlags[i] = LoadEmbeddedPng("Flags." + LanguageFlags[i]);
+                if (_languageFlags[i] != null)
+                    GUI.DrawTexture(new Rect(row.xMax - 36f * unit, row.center.y - 8f * unit, 24f * unit, 16f * unit),
+                        _languageFlags[i], ScaleMode.ScaleToFit, true);
+                if (ControlButton(row, new GUIContent("", label), GUIStyle.none)) choice = lang;
+            }
+            return choice;
         }
 
         internal static string LangName(Lang l)
@@ -2238,7 +2367,7 @@ namespace UltimateMenu
             _vrBackdrop.rectTransform.anchoredPosition = new Vector2(
                 panelRect.xMin + (menuRect.center.x - crop.x) / crop.width * panelRect.width,
                 panelRect.yMin + (1f - (menuRect.center.y - crop.y) / crop.height) * panelRect.height);
-            _vrBackdrop.enabled = CrashReporter.Instance?.ConsentPending != true && (MenuStyle.LegacyGlass || MenuStyle.FastInterface || _vrFrostMaterial != null);
+            _vrBackdrop.enabled = MenuUI.Instance?.UsesOpaqueOnboarding != true && (MenuStyle.LegacyGlass || MenuStyle.FastInterface || _vrFrostMaterial != null);
             _vrBackdrop.material = !MenuStyle.LegacyGlass && !MenuStyle.FastInterface && _vrFrostMaterial != null ? _vrFrostMaterial : _vrPanelMaterial;
             _vrBackdrop.color = UiColor(new Color(Theme.BG.r, Theme.BG.g, Theme.BG.b, 1f));
             // The window is drawn with radius WindowRadius * scale (UI units); give the backdrop the same corner radius in canvas units, otherwise its smaller corners show behind the window.

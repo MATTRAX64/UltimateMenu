@@ -5,7 +5,7 @@ using UnityEngine.Networking;
 using System.Collections;
 namespace UltimateMenu
 {
-    [BepInPlugin("com.mattrax.ultimatemenu", "UltimateMenu", "1.8.102")]
+    [BepInPlugin("com.mattrax.ultimatemenu", "UltimateMenu", "1.8.123")]
     public class Log : BaseUnityPlugin
     {
         public static Log Instance { get; private set; }
@@ -17,6 +17,7 @@ namespace UltimateMenu
         public static string ReleaseNotes { get; private set; } = "";
         [Serializable] sealed class ReleaseInfo { public string tag_name = ""; public string body = ""; public ReleaseAsset[] assets; }
         [Serializable] sealed class ReleaseAsset { public string name, browser_download_url; public int size; }
+        internal const string TestRelease = "v1.8.102";
         static ReleaseAsset _releaseAsset;
         static Version _releaseVersion;
         public static string DownloadStatusKey { get; private set; } = "";
@@ -55,15 +56,16 @@ namespace UltimateMenu
             gameObject.AddComponent<Notif>();
             Info("Startup notification created");
         }
-        IEnumerator CheckRelease()
+        IEnumerator CheckRelease(bool test = false)
         {
-            using (var request = UnityWebRequest.Get("https://api.github.com/repos/MATTRAX64/UltimateMenu/releases/latest"))
+            using (var request = UnityWebRequest.Get("https://api.github.com/repos/MATTRAX64/UltimateMenu/releases/" + (test ? "tags/" + TestRelease : "latest")))
             {
                 request.timeout = 10;
                 request.SetRequestHeader("Accept", "application/vnd.github+json");
                 request.SetRequestHeader("User-Agent", "UltimateMenu/" + PluginVersion);
                 yield return request.SendWebRequest();
-                ReleaseStatusKey = "Release.Unavailable";
+                if (!test) ReleaseStatusKey = "Release.Unavailable";
+                else DownloadStatusKey = "Release.DownloadFailed";
                 if (request.result != UnityWebRequest.Result.Success) yield break;
                 try
                 {
@@ -72,31 +74,66 @@ namespace UltimateMenu
                     var release = JsonUtility.FromJson<ReleaseInfo>(json);
                     if (release == null || !TryReleaseVersion(release.tag_name, out var published) ||
                         !TryReleaseVersion(PluginVersion, out var installed)) yield break;
+                    if (test)
+                    {
+                        var asset = release.assets?.FirstOrDefault(IsUpdateAsset);
+                        if (release.tag_name == TestRelease && published < installed && asset != null)
+                            Instance.StartCoroutine(DownloadRelease(asset, published));
+                        yield break;
+                    }
                     PublishedVersion = published.ToString(3);
                     string notes = (release.body ?? "").Replace("\r", "").Trim();
                     ReleaseNotes = notes.Length > 1500 ? notes.Substring(0, 1500) + "…" : notes;
                     int comparison = installed.CompareTo(published);
                     ReleaseStatusKey = comparison > 0 ? "Release.Test" : comparison < 0 ? "Release.Update" : "Release.Current";
                     _releaseVersion = published;
-                    _releaseAsset = release.assets?.FirstOrDefault(asset => asset != null &&
-                        asset.name != null && asset.name.StartsWith("UltimateMenu", StringComparison.OrdinalIgnoreCase) &&
-                        asset.name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) && asset.size >= 1024 && asset.size <= ReleaseUpdater.MaxBytes &&
-                        asset.browser_download_url != null && asset.browser_download_url.StartsWith("https://github.com/MATTRAX64/UltimateMenu/releases/download/", StringComparison.OrdinalIgnoreCase));
+                    _releaseAsset = release.assets?.FirstOrDefault(IsUpdateAsset);
+                    // The local updater test uses the known public v1.8.102 asset.
+                    if (_releaseAsset == null && installed == new Version(1, 8, 1, 0) && release.tag_name == TestRelease)
+                        _releaseAsset = new ReleaseAsset
+                        {
+                            name = "UltimateMenu.v1.8.102.dll",
+                            size = 5451264,
+                            browser_download_url = ReleasesUrl + "/download/v1.8.102/UltimateMenu.v1.8.102.dll"
+                        };
                 }
                 catch (Exception e) { Err("GitHub version check", e); }
             }
         }
+        static bool IsUpdateAsset(ReleaseAsset asset) => asset != null &&
+            asset.name != null && asset.name.StartsWith("UltimateMenu", StringComparison.OrdinalIgnoreCase) &&
+            asset.name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) && asset.size >= 1024 && asset.size <= ReleaseUpdater.MaxBytes &&
+            asset.browser_download_url != null && asset.browser_download_url.StartsWith(ReleasesUrl + "/download/", StringComparison.OrdinalIgnoreCase);
+
+        internal static void DownloadTestRelease()
+        {
+            if (Instance == null || ReleaseStatusKey != "Release.Test" ||
+                DownloadStatusKey == "Release.Downloading" || DownloadStatusKey == "Release.Restart") return;
+            DownloadStatusKey = "Release.Downloading";
+            Instance.StartCoroutine(Instance.CheckRelease(true));
+        }
+
         public static void DownloadUpdate()
         {
-            if (Instance == null || !CanDownload) return;
+            if (Instance == null || ReleaseStatusKey != "Release.Update") return;
+            if (!CanDownload)
+            {
+                if (DownloadStatusKey != "Release.Downloading" && DownloadStatusKey != "Release.Restart")
+                    DownloadStatusKey = "Release.DownloadFailed";
+                _log?.LogWarning("Update download unavailable: no compatible release asset was selected.");
+                return;
+            }
             DownloadStatusKey = "Release.Downloading";
-            Instance.StartCoroutine(DownloadRelease());
+            Instance.StartCoroutine(DownloadRelease(_releaseAsset, _releaseVersion));
         }
-        static IEnumerator DownloadRelease()
+        static IEnumerator DownloadRelease(ReleaseAsset asset, Version version)
         {
-            using (var request = UnityWebRequest.Get(_releaseAsset.browser_download_url))
+            // GitHub redirects to a signed URL that can expire in intermediary caches.
+            string url = asset.browser_download_url + "?um_download=" + Guid.NewGuid().ToString("N");
+            using (var request = UnityWebRequest.Get(url))
             {
                 request.timeout = 60;
+                request.SetRequestHeader("User-Agent", "UltimateMenu/" + PluginVersion);
                 var operation = request.SendWebRequest();
                 while (!operation.isDone)
                 {
@@ -104,11 +141,15 @@ namespace UltimateMenu
                     yield return null;
                 }
                 DownloadStatusKey = "Release.DownloadFailed";
-                if (request.result != UnityWebRequest.Result.Success) yield break;
+                if (request.result != UnityWebRequest.Result.Success)
+                {
+                    _log?.LogWarning($"Update download failed: HTTP {request.responseCode}, {request.result}, {request.downloadedBytes} bytes.");
+                    yield break;
+                }
                 try
                 {
-                    if (request.downloadHandler.data.Length != _releaseAsset.size) throw new System.IO.InvalidDataException("Incomplete release asset");
-                    ReleaseUpdater.Stage(request.downloadHandler.data, _releaseVersion);
+                    if (request.downloadHandler.data.Length != asset.size) throw new System.IO.InvalidDataException("Incomplete release asset");
+                    ReleaseUpdater.Stage(request.downloadHandler.data, version);
                     DownloadStatusKey = "Release.Restart";
                 }
                 catch (Exception e) { Err("Download update", e); }
