@@ -1051,6 +1051,7 @@ namespace UltimateMenu
             _vrMenuTexture.Release(); Destroy(_vrMenuTexture); _vrMenuTexture = null;
         }
         // Draws the active menu into the desktop view or the VR render texture.
+        bool _menuLayoutReady, _menuLayoutCast, _layoutTutorial, _layoutConsent;
         void OnGUI()
         {
             var vr = GorillaInterface.Instance;
@@ -1058,9 +1059,18 @@ namespace UltimateMenu
             FrostedBackdrop.Request(CrashReporter.Instance?.ConsentPending != true && _visible && !cast && !MenuStyle.FastInterface && !MenuStyle.LegacyGlass);
             bool frozenCast = cast && (vr.FrozenCast || vr.ClosingCast);
             if (!cast) ReleaseVrTexture();
-            if (!_visible && !cast) { _crashConsentShownAt = -1f; return; }
-            if (!_visible && frozenCast) return;
+            if (!_visible && !cast) { _menuLayoutReady = false; _crashConsentShownAt = -1f; return; }
+            if (!_visible && frozenCast) { _menuLayoutReady = false; return; }
             if (!_visible && Event.current.type != EventType.Layout && Event.current.type != EventType.Repaint) return;
+            if (Event.current.type == EventType.Layout)
+            {
+                _menuLayoutReady = true;
+                _menuLayoutCast = cast;
+                _layoutTutorial = cast && vr.TutorialActive;
+                _layoutConsent = !_layoutTutorial && CrashReporter.Instance?.ConsentPending == true && !_crashConsentChoice.HasValue;
+            }
+            // IMGUI must draw the same screen until Unity starts a new layout pass.
+            if (!_menuLayoutReady || _menuLayoutCast != cast) return;
             RenderTexture previousTarget = RenderTexture.active;
             bool renderingCast = cast && !frozenCast && Event.current.type == EventType.Repaint;
             try
@@ -1280,9 +1290,9 @@ namespace UltimateMenu
             try
             {
                 var tutorialVr = GorillaInterface.Instance;
-                bool showTutorial = cast && tutorialVr != null && tutorialVr.TutorialActive;
+                bool showTutorial = _layoutTutorial;
                 var reporter = CrashReporter.Instance;
-                bool showConsent = !showTutorial && reporter?.ConsentPending == true && !_crashConsentChoice.HasValue;
+                bool showConsent = _layoutConsent;
                 int radius = Mathf.RoundToInt(WindowRadius * unit);
                 UI.DrawShadow(_rect, radius, 5f * unit, 0.20f);
                 UI.DrawOutline(_rect, new Color(Theme.Text.r, Theme.Text.g, Theme.Text.b, !MenuStyle.LegacyGlass && !MenuStyle.Light ? .065f : .16f), radius, 1f);
@@ -1299,7 +1309,7 @@ namespace UltimateMenu
                 GUI.Label(new Rect(_rect.x + margin, _rect.y + 15f * unit, _rect.width - margin * 2f, 32f * unit),
                     Log.PluginName ?? "UltimateMenu", UI.Sty(Theme.Text, 18, true, TextAnchor.MiddleCenter));
 
-                if (showTutorial) { DrawFirstRunTutorial(tutorialVr); return; }
+                if (showTutorial) { if (tutorialVr != null) DrawFirstRunTutorial(tutorialVr); return; }
                 if (showConsent) { DrawCrashConsent(margin, unit); return; }
 
                 if (_nav == -1 && ev.type == EventType.Repaint && _crashConsentChoice.HasValue && reporter != null)
