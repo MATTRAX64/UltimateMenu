@@ -1220,7 +1220,23 @@ namespace UltimateMenu
             float elapsed = _crashConsentShownAt < 0f ? 0f : Time.unscaledTime - _crashConsentShownAt;
             const float consentDelay = 5f;
             float fade = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - consentDelay) / .38f));
-            var (decline, accept) = DrawConfirmationButtons(no, yes, elapsed >= consentDelay, fade);
+            var reporter = CrashReporter.Instance;
+            if (reporter == null) return;
+            GUI.Label(new Rect(left, yes.yMax + 6f * unit, width, 38f * unit), reporter.LoginStatus, UI.Sty(Theme.Text, 12, false, TextAnchor.MiddleCenter));
+            var (decline, accept) = DrawConfirmationButtons(no, yes, elapsed >= consentDelay, fade,
+                I18n.T("Crash.Login"));
+            if (!decline && Event.current.type == EventType.Layout && reporter.ConfirmLogin())
+            {
+                _crashConsentChoice = true;
+                NavigateTo(-1);
+                return;
+            }
+            if (accept)
+            {
+                reporter.BeginLogin();
+                return;
+            }
+            if (decline) reporter.CancelLogin();
             if (decline || accept)
             {
                 _crashConsentChoice = accept && !decline;

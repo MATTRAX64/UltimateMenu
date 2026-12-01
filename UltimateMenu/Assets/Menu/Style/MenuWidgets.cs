@@ -23,14 +23,14 @@ namespace UltimateMenu
         }
 
         // Draw the shared Yes/No controls for consent and restart prompts.
-        (bool decline, bool accept) DrawConfirmationButtons(Rect no, Rect yes, bool enabled, float fade)
+        (bool decline, bool accept) DrawConfirmationButtons(Rect no, Rect yes, bool enabled, float fade, string acceptLabel = null)
         {
             int radius = Mathf.RoundToInt(no.height * .42f);
             var gray = new Color(.10f, .10f, .10f);
             UI.DrawRounded(no, Color.Lerp(gray, new Color(.72f, .19f, .22f), fade), radius);
             UI.DrawRounded(yes, Color.Lerp(gray, new Color(.13f, .59f, .32f), fade), radius);
             var style = UI.Sty(Color.Lerp(new Color(.46f, .46f, .46f), Color.white, fade), 13, true, TextAnchor.MiddleCenter);
-            string noText = I18n.T("Crash.ConsentNo"), yesText = I18n.T("Crash.ConsentYes");
+            string noText = I18n.T("Crash.ConsentNo"), yesText = acceptLabel ?? I18n.T("Crash.ConsentYes");
             if (!enabled)
             {
                 GUI.Label(no, noText, style);

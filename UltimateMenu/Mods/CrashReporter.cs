@@ -19,7 +19,105 @@ namespace UltimateMenu
         const string Pref="MUM_CrashReportsConsent";
         readonly ConcurrentQueue<string> _errors=new ConcurrentQueue<string>();
         string _folder,_session,_lastRecorded="",_token="";
-        DateTime _tokenExpiry;
+        const string LoginPref = "MUM_GitHubLoginProtected";
+        const string ClientId = "Iv23liqlL6EKgeGesn6C";
+        string _candidateToken, _deviceCodeText, _authStatus;
+        Coroutine _authorization;
+        [Serializable] sealed class DeviceReply
+        {
+            public string device_code, user_code, access_token, error;
+            public int expires_in, interval;
+        }
+        internal bool LoginInProgress => _authorization != null || CanConfirmLogin;
+        internal bool CanConfirmLogin => !string.IsNullOrEmpty(_candidateToken);
+        bool _copiedDeviceCode;
+        internal string LoginStatus => _deviceCodeText != null && !CanConfirmLogin
+            ? (_copiedDeviceCode ? string.Format(I18n.T("Crash.CodeCopied"), _deviceCodeText) : _deviceCodeText)
+            : (_authStatus == null ? "" : I18n.T(_authStatus));
+
+        internal void BeginLogin()
+        {
+            if (_authorization != null || CanConfirmLogin) return;
+            _authStatus = "Crash.LoginWaiting";
+            _authorization = StartCoroutine(Authorize());
+        }
+
+        internal void CancelLogin()
+        {
+            if (_authorization != null) StopCoroutine(_authorization);
+            _authorization = null;
+            _candidateToken = _deviceCodeText = _authStatus = null;
+        }
+
+        internal bool ConfirmLogin()
+        {
+            if (!CanConfirmLogin) return false;
+            _token = _candidateToken;
+            try { MenuPrefs.SetString(LoginPref, ReportLoginProtection.Protect(_token)); }
+            catch (Exception) { Log.Info("GitHub login will remain active for this session only."); }
+            CancelLogin();
+            return true;
+        }
+
+        static UnityWebRequest DeviceRequest(string endpoint, string fields)
+        {
+            var request = new UnityWebRequest("https://github.com/login/" + endpoint, "POST");
+            request.timeout = 15;
+            request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(fields));
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+            request.SetRequestHeader("Accept", "application/json");
+            return request;
+        }
+
+        IEnumerator Authorize()
+        {
+            try
+            {
+                const string client = "client_id=" + ClientId;
+                DeviceReply challenge;
+                using (var request = DeviceRequest("device/code", client))
+                {
+                    yield return request.SendWebRequest();
+                    if (request.result != UnityWebRequest.Result.Success) yield break;
+                    challenge = JsonUtility.FromJson<DeviceReply>(request.downloadHandler.text);
+                    if (string.IsNullOrEmpty(challenge?.device_code) || string.IsNullOrEmpty(challenge.user_code)) yield break;
+                }
+                _deviceCodeText = challenge.user_code;
+                _copiedDeviceCode = false;
+                try
+                {
+                    GUIUtility.systemCopyBuffer = _deviceCodeText;
+                    _copiedDeviceCode = true;
+                }
+                catch (Exception) { /* Keep the code visible for manual entry. */ }
+                Application.OpenURL("https://github.com/login/device");
+                int interval = Mathf.Max(5, challenge.interval);
+                float expires = Time.realtimeSinceStartup + challenge.expires_in;
+                string fields = client + "&grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Adevice_code&device_code=" +
+                    Uri.EscapeDataString(challenge.device_code);
+                while (Time.realtimeSinceStartup + interval < expires)
+                {
+                    yield return new WaitForSecondsRealtime(interval);
+                    using var request = DeviceRequest("oauth/access_token", fields);
+                    yield return request.SendWebRequest();
+                    var reply = JsonUtility.FromJson<DeviceReply>(request.downloadHandler.text);
+                    if (!string.IsNullOrEmpty(reply?.access_token))
+                    {
+                        _candidateToken = reply.access_token;
+                        yield break;
+                    }
+                    if (reply?.error == "slow_down") interval += 5;
+                    else if (reply?.error != "authorization_pending") yield break;
+                }
+            }
+            finally
+            {
+                _authorization = null;
+                if (!CanConfirmLogin) _deviceCodeText = null;
+                _authStatus = CanConfirmLogin ? "Crash.LoginReady" : "Crash.AuthError";
+            }
+        }
         const string Api="https://api.github.com";
         [Serializable] sealed class Installation { public long id; }
         [Serializable] sealed class AccessToken { public string token; }
@@ -47,8 +145,14 @@ namespace UltimateMenu
             _folder=Path.Combine(ReleaseUpdater.DataFolder,"CrashReports");
             _session=Path.Combine(_folder,"session.json");
             int choice=MenuPrefs.GetInt(Pref,-1);
-            ConsentPending=choice!=0&&choice!=1;
-            _enabled=choice==1;
+            string saved = MenuPrefs.GetString(LoginPref, "");
+            if (saved.Length != 0)
+            {
+                try { _token = ReportLoginProtection.Unprotect(saved); }
+                catch (Exception) { MenuPrefs.SetString(LoginPref, ""); }
+            }
+            _enabled = choice == 1 && _token.Length != 0;
+            ConsentPending = choice != 0 && !_enabled;
             if(_enabled)
             {
                 if(File.Exists(_session))
@@ -63,11 +167,12 @@ namespace UltimateMenu
         }
         public void SetEnabled(bool value)
         {
+            if (value && string.IsNullOrEmpty(_token)) return;
             if(!ConsentPending&&value==_enabled)return;
             ConsentPending=false;
             _enabled=value;MenuPrefs.SetInt(Pref,value?1:0);MenuPrefs.Save();
             if(value){Snapshot();_nextSend=0;}
-            else {while(_errors.TryDequeue(out _)){};ClearSession();}
+            else {_token="";MenuPrefs.SetString(LoginPref, "");CancelLogin();while(_errors.TryDequeue(out _)){};ClearSession();}
         }
         public bool ReportsEnabled=>_enabled;
         // A report belongs to the version that recorded it (modVersion). Once a newer version runs, older reports are stale (the bug may be fixed), so they are deleted instead of sent.
@@ -197,33 +302,7 @@ namespace UltimateMenu
                 try { report=JsonUtility.FromJson<Report>(File.ReadAllText(file)); } catch { }
                 if(report==null||IsOlderThanCurrent(report.modVersion)) { try{File.Delete(file);}catch{} yield break; }
             }
-            if(string.IsNullOrEmpty(_token)||DateTime.UtcNow>=_tokenExpiry)
-            {
-                string jwt;
-                try
-                {
-                    using var resource=typeof(CrashReporter).Assembly.GetManifestResourceStream("UltimateMenu.Assets.CrashReporting.github-app.pem");
-                    using var reader=new StreamReader(resource);
-                    jwt=GithubCrashAuth.Jwt(reader.ReadToEnd(),DateTimeOffset.UtcNow);
-                }
-                catch {StatusKey="Crash.AuthError";_sending=false;yield break;}
-                long installation;
-                using(var request=Request(Api+"/repos/MATTRAX64/UltimateMenu/installation","GET",jwt))
-                {
-                    yield return request.SendWebRequest();
-                    if(request.result!=UnityWebRequest.Result.Success){StatusKey="Crash.AuthError";_sending=false;yield break;}
-                    installation=JsonUtility.FromJson<Installation>(request.downloadHandler.text)?.id ?? 0;
-                    if(installation<=0){StatusKey="Crash.AuthError";yield break;}
-                }
-                using(var request=Request(Api+"/app/installations/"+installation+"/access_tokens","POST",jwt,"{\"repositories\":[\"UltimateMenu\"],\"permissions\":{\"issues\":\"write\"}}"))
-                {
-                    yield return request.SendWebRequest();
-                    if(request.result!=UnityWebRequest.Result.Success){StatusKey="Crash.AuthError";_sending=false;yield break;}
-                    _token=JsonUtility.FromJson<AccessToken>(request.downloadHandler.text)?.token;
-                    if(string.IsNullOrWhiteSpace(_token)){StatusKey="Crash.AuthError";yield break;}
-                    _tokenExpiry=DateTime.UtcNow.AddMinutes(45);
-                }
-            }
+            if (string.IsNullOrEmpty(_token)) { StatusKey="Crash.AuthError"; yield break; }
             if(manual==null&&!_enabled)yield break;
             string body="UltimateMenu: "+report.modVersion+"\nCPU: "+report.cpu+" ("+report.cpuThreads+" threads)\nGPU: "+report.gpu+
                 "\nRAM: "+report.ramMB+" MB\nType: "+report.kind+"\n\nError:\n"+Redact(report.error??"");
@@ -240,7 +319,7 @@ namespace UltimateMenu
                 yield return request.SendWebRequest();
                 if(request.result==UnityWebRequest.Result.Success)
                 {StatusKey="Crash.Sent";if(file!=null)try{File.Move(file,file+".sent");}catch{}}
-                else {StatusKey="Crash.Pending";if(request.responseCode==401){_token="";_tokenExpiry=DateTime.MinValue;}}
+                else {StatusKey="Crash.Pending";if(request.responseCode==401 || request.responseCode==403 || request.responseCode==404) { _token=""; MenuPrefs.SetString(LoginPref, ""); _enabled=false; StatusKey="Crash.AuthError"; }}
             }
             _sending=false;
         }
@@ -261,11 +340,32 @@ namespace UltimateMenu
             else _manualStatus="Crash.ManualFailed";
         }
 
+        void SendManualFromPage()
+        {
+            _nextManualSend = Time.unscaledTime + 30f;
+            StartCoroutine(SendManual(_manualText.Trim(), _manualCategory));
+        }
+
+        bool _manualLogin, _drawAutomaticLogin, _drawManualLogin;
+        void DrawLoginActions(MenuUI ui, Action confirmed)
+        {
+            ui.Label(LoginStatus, Theme.Text, 14, true, TextAnchor.MiddleCenter);
+            if (Event.current.type == EventType.Layout && ConfirmLogin()) confirmed();
+        }
+
         public void Draw(MenuUI ui)
         {
+            if (Event.current.type == EventType.Layout)
+            {
+                _drawAutomaticLogin = !_enabled && !_manualLogin && LoginStatus.Length > 0;
+                _drawManualLogin = _manualLogin && LoginStatus.Length > 0;
+            }
             ui.Section(I18n.T("Crash.Title"));
             ui.BeginCard();
-            SetEnabled(ui.Toggle(I18n.T("Crash.Automatic"),_enabled));
+            bool automatic = ui.Toggle(I18n.T("Crash.Automatic"), _enabled);
+            if (automatic && !_enabled) BeginLogin();
+            else if (!automatic && _enabled) SetEnabled(false);
+            if (_drawAutomaticLogin) DrawLoginActions(ui, () => SetEnabled(true));
             ui.EndCard();
             ui.ExpandableSection(I18n.T("Crash.Manual"), "", ref _manualOpen, () =>
             {
@@ -278,10 +378,16 @@ namespace UltimateMenu
                 bool ready=!_sending && Time.unscaledTime>=_nextManualSend && !string.IsNullOrWhiteSpace(_manualText);
                 if(ui.Btn(I18n.T("Crash.Send"),ready?ui.TA:ui.TB3,ready?Theme.Text:Theme.Dim) && ready)
                 {
-                    _nextManualSend=Time.unscaledTime+30f;
-                    StartCoroutine(SendManual(_manualText.Trim(),_manualCategory));
+                    if (string.IsNullOrEmpty(_token))
+                    {
+                        if (!_manualLogin) CancelLogin();
+                        _manualLogin = true;
+                        BeginLogin();
+                    }
+                    else SendManualFromPage();
                 }
-                if(_manualStatus.Length>0)ui.Label(I18n.T(_manualStatus),Theme.Dim,9);
+                if (_drawManualLogin) DrawLoginActions(ui, () => { _manualLogin=false; if (ready) SendManualFromPage(); });
+                ui.Label(_manualStatus.Length == 0 ? "" : I18n.T(_manualStatus),Theme.Dim,9);
             }, centerTitle: true);
             ui.DrawExplorerButton("CrashReports");
         }
@@ -304,58 +410,6 @@ namespace UltimateMenu
             text=Regex.Replace(text,@"(?i)(?:gh[pousr]_[a-z0-9_]+|github_pat_[a-z0-9_]+)","[token removed]");
             text=Regex.Replace(text,@"(?i)(authorization|password|secret|token)\s*[:=]\s*[^\s,;]+","$1=[removed]");
             return text;
-        }
-    }
-}
-#endregion
-
-#region GithubCrashAuth
-namespace UltimateMenu
-{
-    using System;
-    using System.IO;
-    using System.Security.Cryptography;
-    using System.Text;
-    using System.Text.RegularExpressions;
-
-    internal static class GithubCrashAuth
-    {
-        internal static string Jwt(string pem,DateTimeOffset now)
-        {
-            string header=Encode(Encoding.UTF8.GetBytes("{\"alg\":\"RS256\",\"typ\":\"JWT\"}"));
-            long seconds=now.ToUnixTimeSeconds();
-            string payload=Encode(Encoding.UTF8.GetBytes("{\"iat\":"+(seconds-60)+",\"exp\":"+(seconds+540)+",\"iss\":\"5328536\"}"));
-            string body=header+"."+payload;
-            using(var rsa=RSA.Create())
-            {
-                rsa.ImportParameters(ReadKey(pem));
-                return body+"."+Encode(rsa.SignData(Encoding.ASCII.GetBytes(body),HashAlgorithmName.SHA256,RSASignaturePadding.Pkcs1));
-            }
-        }
-        static string Encode(byte[] bytes)=>Convert.ToBase64String(bytes).TrimEnd('=').Replace('+','-').Replace('/','_');
-        static RSAParameters ReadKey(string pem)
-        {
-            // GitHub downloads PKCS#1 RSA private keys. Parse DER without a platform-specific PEM API.
-            string raw=Regex.Replace(pem,"-----[^-]+-----|\\s","");
-            using(var reader=new BinaryReader(new MemoryStream(Convert.FromBase64String(raw))))
-            {
-                if(reader.ReadByte()!=0x30)throw new InvalidDataException("RSA sequence expected");
-                Length(reader);Integer(reader);
-                return new RSAParameters {Modulus=Integer(reader),Exponent=Integer(reader),D=Integer(reader),P=Integer(reader),Q=Integer(reader),DP=Integer(reader),DQ=Integer(reader),InverseQ=Integer(reader)};
-            }
-        }
-        static int Length(BinaryReader reader)
-        {
-            int value=reader.ReadByte();if(value<128)return value;
-            int count=value&127;if(count==0||count>4)throw new InvalidDataException("Invalid DER length");
-            value=0;for(int i=0;i<count;i++)value=(value<<8)|reader.ReadByte();return value;
-        }
-        static byte[] Integer(BinaryReader reader)
-        {
-            if(reader.ReadByte()!=2)throw new InvalidDataException("RSA integer expected");
-            int size=Length(reader);if(size<1||size>16384)throw new InvalidDataException("Invalid RSA integer length");
-            byte[] bytes=reader.ReadBytes(size);if(bytes.Length!=size)throw new EndOfStreamException();
-            if(bytes.Length>1&&bytes[0]==0){var trimmed=new byte[bytes.Length-1];Buffer.BlockCopy(bytes,1,trimmed,0,trimmed.Length);return trimmed;}return bytes;
         }
     }
 }

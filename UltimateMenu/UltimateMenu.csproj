@@ -140,7 +140,7 @@
     <PackedAsset Include="Assets/Menu/Fonts/ultimatemenu-fonts.bundle;Assets/Menu/Shaders/liquidglass-ui.bundle;Assets/Menu/VideosTutorial/*.mp4;Assets/GorillaMocap/GorillaMocap-BlenderAsset.zip" />
     <EmbeddedResource Include="LICENSES/*.txt" WithCulture="false" Type="Non-Resx" />
     <EmbeddedResource Remove="Assets/**/*"/>
-    <EmbeddedResource Include="Assets/**/*" Exclude="Assets/**/*.cs;Assets/**/*.shader;Assets/**/*.meta;Assets/Menu/VideosTutorial/save video/**;@(PackedAsset)">
+    <EmbeddedResource Include="Assets/**/*" Exclude="Assets/**/*.cs;Assets/**/*.shader;Assets/**/*.meta;Assets/**/*.pem;Assets/Menu/VideosTutorial/save video/**;@(PackedAsset)">
       <LogicalName>UltimateMenu.$([System.String]::Copy('%(Identity)').Replace('\', '.').Replace('/', '.'))</LogicalName>
       <WithCulture>false</WithCulture>
       <Type>Non-Resx</Type>
