@@ -12,4 +12,4 @@ For crashes, visual glitches, and other bugs, open **UltimateMenu → Settings �
 
 ## GitHub issue reporting
 
-UltimateMenu uses a dedicated GitHub App to submit bug reports as GitHub issues. The app’s private key is intentionally distributed publicly with builds that include the in-game reporter. Please report any suspected misuse privately. [Contact MATTRAX](https://mattraxer64xp.page.gd)
+UltimateMenu uses a dedicated GitHub App to submit bug reports as GitHub issues. Please report any suspected misuse privately. [Contact MATTRAX](https://mattraxer64xp.page.gd)
