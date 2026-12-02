@@ -44,6 +44,10 @@
   &nbsp;
   <a href="https://gamebanana.com/mods/716098"><img src="https://www.google.com/s2/favicons?domain=gamebanana.com&amp;sz=64" width="32" alt="GameBanana"></a>
   &nbsp;
+  <a href="https://monkeforge.org/"><img src="https://monkeforge.org/brand/favicon" width="32" alt="MonkeForge"></a>
+  &nbsp;
+  <a href="https://excaliburgtag.com/"><img src="https://excaliburgtag.com/logo.svg" width="32" alt="Excalibur"></a>
+  &nbsp;
   <a href="https://discord.com/invite/bucBZEdxce"><img src="https://cdn.discordapp.com/icons/810644499763691540/97ccd8637aa79c7970cd6f58999766a5.png" width="32" alt="Gorilla Tag Modding Discord"></a>
   &nbsp;
   <a href="https://www.patreon.com/c/MATTRAXER64xp"><img src="https://www.patreon.com/favicon.ico" width="32" alt="Patreon"></a>

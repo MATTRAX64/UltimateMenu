@@ -794,8 +794,6 @@ namespace UltimateMenu
                 if (!_animOpening && _animT <= 0f)
                 {
                     _visible = false;
-                    Cursor.lockState = CursorLockMode.Locked;
-                    Cursor.visible = false;
                 }
 
 
