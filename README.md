@@ -44,7 +44,7 @@
   &nbsp;
   <a href="https://gamebanana.com/mods/716098"><img src="https://www.google.com/s2/favicons?domain=gamebanana.com&amp;sz=64" width="32" alt="GameBanana"></a>
   &nbsp;
-  <a href="https://monkeforge.org/"><img src="https://monkeforge.org/brand/favicon" width="32" alt="MonkeForge"></a>
+  <a href="https://monkeforge.org/view/com.mattrax.ultimatemenu"><img src="https://monkeforge.org/brand/favicon" width="32" alt="MonkeForge"></a>
   &nbsp;
   <a href="https://excaliburgtag.com/"><img src="https://excaliburgtag.com/logo.svg" width="32" alt="Excalibur"></a>
   &nbsp;
