@@ -1,5 +1,7 @@
 # GorillaSpawners 3D Objects — Credits and Removal
 
+### - 04/12/2026
+
 The [GorillaSpawners_3D_Objects folder](https://github.com/MATTRAX64/UltimateMenu/tree/main/GorillaSpawners_3D_Objects) contains a mix of community-made objects and assets from different sources. Thanks to everyone who contributed.
 
 See [the full object credits](OBJECT_CREDITS.md) for model sources, uploader credits, and listed license terms.
