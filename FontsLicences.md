@@ -696,6 +696,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 ## Permanent Marker
 
 ~~~text
+Copyright (c) 2010 by Font Diner, Inc. All rights reserved.
 
                                  Apache License
                            Version 2.0, January 2004

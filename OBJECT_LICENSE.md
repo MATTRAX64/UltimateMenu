@@ -2,6 +2,8 @@
 
 The [GorillaSpawners_3D_Objects folder](https://github.com/MATTRAX64/UltimateMenu/tree/main/GorillaSpawners_3D_Objects) contains a mix of community-made objects and assets from different sources. Thanks to everyone who contributed.
 
+See [the full object credits](OBJECT_CREDITS.md) for model sources, uploader credits, and listed license terms.
+
 ## Removal requests
 
 If you own an asset in this folder, or represent the company that owns it, you can request its removal **at any time**. You can ask us to remove a specific texture or model, an entire object bundle, or multiple bundles.
