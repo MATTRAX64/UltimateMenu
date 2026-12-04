@@ -1,5 +1,7 @@
 # Font Licenses
 
+### - 04/12/2026
+
 This file contains the license notices for the fonts included with UltimateMenu.
 
 [![Bebas Neue](https://img.shields.io/badge/Bebas_Neue-6c5ce7?style=for-the-badge)](#bebas-neue) [![Bungee](https://img.shields.io/badge/Bungee-6c5ce7?style=for-the-badge)](#bungee) [![Caveat](https://img.shields.io/badge/Caveat-6c5ce7?style=for-the-badge)](#caveat)
