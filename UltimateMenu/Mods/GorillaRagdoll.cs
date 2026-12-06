@@ -29,7 +29,6 @@ namespace UltimateMenu
         bool _closeMenu=true;
         bool _advanced;
         string _speedDraft,_randomDraft;
-        int _collisionMode;
         Doll _local;
         Player _publisher;
         Room _room;
@@ -66,7 +65,8 @@ namespace UltimateMenu
         }
         void ApplyCollisionLayer(Doll d)
         {
-            int layer=8,groundMask=0;
+            const int layer=2;
+            int groundMask=0;
             var player=GorillaLocomotion.GTPlayer.Instance;
             if(player!=null)groundMask=player.locomotionEnabledLayers.value;
             // Include the real floor too: locomotion masks can change with the player's state.
@@ -80,22 +80,6 @@ namespace UltimateMenu
                 closest=hit.distance;floorLayer=collider.gameObject.layer;
             }
             if(floorLayer>=0)groundMask|=1<<floorLayer;
-            if(_collisionMode==0)
-            {
-                if(groundMask!=0&&(groundMask&(1<<layer))==0)
-                    for(int i=0;i<32;i++)if((groundMask&(1<<i))!=0){layer=i;break;}
-            }
-            else
-            {
-                // Cosmetic colliders can come first in a rig; use the actual locomotion body.
-                var body=player!=null?player.bodyCollider:null;
-                if(body!=null)layer=body.gameObject.layer;
-                else
-                {
-                    var collider=d.Source.GetComponentsInChildren<Collider>(true).FirstOrDefault(c=>!c.isTrigger&&c.name.IndexOf("body",StringComparison.OrdinalIgnoreCase)>=0);
-                    if(collider!=null)layer=collider.gameObject.layer;
-                }
-            }
             foreach(var body in d.Bodies)
             {
                 foreach(var node in body.GetComponentsInChildren<Transform>(true))node.gameObject.layer=layer;
@@ -108,8 +92,6 @@ namespace UltimateMenu
         }
         void Awake()
         {
-            _collisionMode=MenuPrefs.GetInt("MUM_RagdollCollisionLayer",0)==1?1:0;
-
             _hide=MenuPrefs.GetInt("MUM_RagdollHide",1)==1;
             _speed=ValidSpeed(MenuPrefs.GetFloat("MUM_RagdollSpeed",2),2);
             _random=ValidSpeed(MenuPrefs.GetFloat("MUM_RagdollRandom",1),1);
@@ -191,7 +173,6 @@ namespace UltimateMenu
         }
         void Save()
         {
-            MenuPrefs.SetInt("MUM_RagdollCollisionLayer",_collisionMode);
             MenuPrefs.SetInt("MUM_RagdollHide",_hide?1:0);
             MenuPrefs.SetFloat("MUM_RagdollSpeed",_speed);MenuPrefs.SetFloat("MUM_RagdollRandom",_random);
             MenuPrefs.SetFloat("MUM_RagdollStretch",_stretch);MenuPrefs.SetFloat("MUM_RagdollDuration",_duration);
@@ -746,14 +727,6 @@ namespace UltimateMenu
             ui.ExpandableSection(I18n.T("VR.Advanced"),"",ref _advanced,()=>
             {
             ui.BeginCard();
-            ui.Label(I18n.T("Ragdoll.CollisionLayer"),Theme.Dim,9);
-            int collision=ui.ModePicker(new[]{I18n.T("Ragdoll.Map"),I18n.T("Ragdoll.Player")},_collisionMode);
-            if(collision!=_collisionMode)
-            {
-                _collisionMode=collision;Save();
-                if(_local!=null)ApplyCollisionLayer(_local);
-                foreach(var doll in _remote.Values)ApplyCollisionLayer(doll);
-            }
             DrawInputs(ui,"Ragdoll.Vector",_vectorDraft);
             DrawInputs(ui,"Ragdoll.Rotation",_rotationDraft);
             ui.Label(I18n.T("Ragdoll.AxesHint"),Theme.Dim,8);

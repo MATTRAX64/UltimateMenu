@@ -155,7 +155,7 @@ namespace UltimateMenu
         }
 
         static bool CanInstall(Version target, Version current) =>
-            target > current || (target < current && "v" + target.ToString(3) == Log.TestRelease);
+            target > current;
 
         static string VersionedPath(string current, Version version) =>
             Path.Combine(Path.GetDirectoryName(current), "UltimateMenu v" + version.ToString(3) + ".dll");

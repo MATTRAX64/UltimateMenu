@@ -5,7 +5,7 @@ using UnityEngine.Networking;
 using System.Collections;
 namespace UltimateMenu
 {
-    [BepInPlugin("com.mattrax.ultimatemenu", "UltimateMenu", "1.8.129")]
+    [BepInPlugin("com.mattrax.ultimatemenu", "UltimateMenu", "1.8.130")]
     public class Log : BaseUnityPlugin
     {
         public static Log Instance { get; private set; }
@@ -17,7 +17,6 @@ namespace UltimateMenu
         public static string ReleaseNotes { get; private set; } = "";
         [Serializable] sealed class ReleaseInfo { public string tag_name = ""; public string body = ""; public ReleaseAsset[] assets; }
         [Serializable] sealed class ReleaseAsset { public string name, browser_download_url; public int size; }
-        internal const string TestRelease = "v1.8.102";
         static ReleaseAsset _releaseAsset;
         static Version _releaseVersion;
         public static string DownloadStatusKey { get; private set; } = "";
@@ -56,16 +55,15 @@ namespace UltimateMenu
             gameObject.AddComponent<Notif>();
             Info("Startup notification created");
         }
-        IEnumerator CheckRelease(bool test = false)
+        IEnumerator CheckRelease()
         {
-            using (var request = UnityWebRequest.Get("https://api.github.com/repos/MATTRAX64/UltimateMenu/releases/" + (test ? "tags/" + TestRelease : "latest")))
+            using (var request = UnityWebRequest.Get("https://api.github.com/repos/MATTRAX64/UltimateMenu/releases/latest"))
             {
                 request.timeout = 10;
                 request.SetRequestHeader("Accept", "application/vnd.github+json");
                 request.SetRequestHeader("User-Agent", "UltimateMenu/" + PluginVersion);
                 yield return request.SendWebRequest();
-                if (!test) ReleaseStatusKey = "Release.Unavailable";
-                else DownloadStatusKey = "Release.DownloadFailed";
+                ReleaseStatusKey = "Release.Unavailable";
                 if (request.result != UnityWebRequest.Result.Success) yield break;
                 try
                 {
@@ -74,13 +72,6 @@ namespace UltimateMenu
                     var release = JsonUtility.FromJson<ReleaseInfo>(json);
                     if (release == null || !TryReleaseVersion(release.tag_name, out var published) ||
                         !TryReleaseVersion(PluginVersion, out var installed)) yield break;
-                    if (test)
-                    {
-                        var asset = release.assets?.FirstOrDefault(IsUpdateAsset);
-                        if (release.tag_name == TestRelease && published < installed && asset != null)
-                            Instance.StartCoroutine(DownloadRelease(asset, published));
-                        yield break;
-                    }
                     PublishedVersion = published.ToString(3);
                     string notes = (release.body ?? "").Replace("\r", "").Trim();
                     ReleaseNotes = notes.Length > 1500 ? notes.Substring(0, 1500) + "…" : notes;
@@ -88,14 +79,6 @@ namespace UltimateMenu
                     ReleaseStatusKey = comparison > 0 ? "Release.Test" : comparison < 0 ? "Release.Update" : "Release.Current";
                     _releaseVersion = published;
                     _releaseAsset = release.assets?.FirstOrDefault(IsUpdateAsset);
-                    // The local updater test uses the known public v1.8.102 asset.
-                    if (_releaseAsset == null && installed == new Version(1, 8, 1, 0) && release.tag_name == TestRelease)
-                        _releaseAsset = new ReleaseAsset
-                        {
-                            name = "UltimateMenu.v1.8.102.dll",
-                            size = 5451264,
-                            browser_download_url = ReleasesUrl + "/download/v1.8.102/UltimateMenu.v1.8.102.dll"
-                        };
                 }
                 catch (Exception e) { Err("GitHub version check", e); }
             }
@@ -104,14 +87,6 @@ namespace UltimateMenu
             asset.name != null && asset.name.StartsWith("UltimateMenu", StringComparison.OrdinalIgnoreCase) &&
             asset.name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) && asset.size >= 1024 && asset.size <= ReleaseUpdater.MaxBytes &&
             asset.browser_download_url != null && asset.browser_download_url.StartsWith(ReleasesUrl + "/download/", StringComparison.OrdinalIgnoreCase);
-
-        internal static void DownloadTestRelease()
-        {
-            if (Instance == null || ReleaseStatusKey != "Release.Test" ||
-                DownloadStatusKey == "Release.Downloading" || DownloadStatusKey == "Release.Restart") return;
-            DownloadStatusKey = "Release.Downloading";
-            Instance.StartCoroutine(Instance.CheckRelease(true));
-        }
 
         public static void DownloadUpdate()
         {
