@@ -58,7 +58,7 @@
 
 ### [Download](https://github.com/MATTRAX64/UltimateMenu/releases) · [Report a bug](https://github.com/MATTRAX64/UltimateMenu/issues) · [Contact](https://mattraxer64xp.page.gd)
 
-![UltimateMenu interface preview](Thumbnail/Menu.png)
+<img src="Thumbnail/Menu.png" height="600" alt="UltimateMenu interface preview">
 
 <table>
   <tr>
