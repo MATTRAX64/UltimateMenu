@@ -1,0 +1,94 @@
+[center][size=6][b]UltimateMenu[/b][/size]
+
+[img]https://flagcdn.com/w40/gb.png[/img] [img]https://flagcdn.com/w40/fr.png[/img] [img]https://flagcdn.com/w40/de.png[/img] [img]https://flagcdn.com/w40/es.png[/img] [img]https://flagcdn.com/w40/it.png[/img] [img]https://flagcdn.com/w40/pt.png[/img] [img]https://flagcdn.com/w40/nl.png[/img] [img]https://flagcdn.com/w40/pl.png[/img] [img]https://flagcdn.com/w40/cz.png[/img]
+[img]https://flagcdn.com/w40/hu.png[/img] [img]https://flagcdn.com/w40/ro.png[/img] [img]https://flagcdn.com/w40/dk.png[/img] [img]https://flagcdn.com/w40/se.png[/img] [img]https://flagcdn.com/w40/fi.png[/img] [img]https://flagcdn.com/w40/tr.png[/img] [img]https://flagcdn.com/w40/ua.png[/img] [img]https://flagcdn.com/w40/ru.png[/img] [img]https://flagcdn.com/w40/jp.png[/img]
+
+[size=4][b]GT ModMenu for content creator with a Liquid Glass UI & Shaders[/b][/size]
+
+[url=https://store.steampowered.com/app/250820/SteamVR]SteamVR[/url] · [url=https://www.meta.com/fr/quest/setup]Meta Horizon Link[/url] · [url=https://docs.bepinex.dev]BepInEx[/url] · [url=https://www.anotheraxiom.com/games/gorilla-tag-vr]Gorilla Tag[/url] · [url=https://www.anotheraxiom.com]Another Axiom[/url]
+
+[size=4][b]V1.9 Style[/b] · [b]18 languages[/b][/size]
+
+[url=https://github.com/MATTRAX64/UltimateMenu]GitHub[/url] · [url=https://gamebanana.com/mods/716098]GameBanana[/url] · [url=https://monkeforge.org/view/com.mattrax.ultimatemenu]MonkeForge[/url] · [url=https://excaliburgtag.com/]Excalibur[/url] · [url=https://discord.com/invite/bucBZEdxce]Discord[/url] · [url=https://www.patreon.com/c/MATTRAXER64xp]Patreon[/url]
+
+[size=4][url=https://www.nexusmods.com/gorillatag/mods/1330?tab=files]Download[/url] · [url=https://github.com/MATTRAX64/UltimateMenu/issues]Report a bug[/url] · [url=https://mattraxer64xp.page.gd]Contact[/url][/size]
+
+[img]https://raw.githubusercontent.com/MATTRAX64/UltimateMenu/main/Thumbnail/Menu.png[/img]
+
+[img]https://raw.githubusercontent.com/MATTRAX64/UltimateMenu/main/Thumbnail/Tm1.png[/img]
+
+[img]https://raw.githubusercontent.com/MATTRAX64/UltimateMenu/main/Thumbnail/Tm2.png[/img]
+
+[img]https://raw.githubusercontent.com/MATTRAX64/UltimateMenu/main/Thumbnail/Tm3.png[/img][/center]
+
+[quote][b]UltimateMenu is an independent community project. This project uses AI to help compress and optimize files before uploading them to GitHub.[/b][/quote]
+
+[size=5][b]What's new in v1.9[/b][/size]
+
+The [b]Liquid Glass[/b] interface uses URP post-processing to render glass effects in the menu.
+
+[size=5][b]Features[/b][/size]
+
+[list]
+[*][b]Visual effects[/b]: Customize the look of the game with visual presets and post-processing.
+[*][b]Character and camera[/b]: Adjust character interactions and camera controls.
+[*][b]Motion capture[/b]: Export recordings and import them into Blender.
+[*][b]Profiles[/b]: Import and export settings and customize the menu's appearance, language, and sound.
+[*][b]Performance[/b]: Adjust Unity performance settings.
+[*][b]Discord Rich Presence[/b]: Display your in-game activity on Discord.
+[/list]
+Each mod has its own settings.
+
+[size=5][b]Installation[/b][/size]
+
+[list=1]
+[*]Install [url=https://github.com/MATTRAX64/GorillaTagModInstaller]BepInEx for Gorilla Tag[/url].
+[*]Download UltimateMenu from the [b]Files[/b] tab of this page.
+[*]Place the DLL in your game's [b]BepInEx\plugins[/b] folder.
+[*]Launch Gorilla Tag.
+[/list]
+[b]Steam[/b]
+C:\Program Files (x86)\Steam\steamapps\common\Gorilla Tag\BepInEx\plugins
+
+[b]Meta PC (Oculus)[/b]
+C:\Program Files\Oculus\Software\Software\another-axiom-gorilla-tag\BepInEx\plugins
+
+[size=5][b]Usage[/b][/size]
+
+A [b]required tutorial[/b] shows you how to open the menu in VR. On desktop, the menu hotkey appears when the mod loads.
+
+[size=4][b]Blender and 3D objects[/b][/size]
+
+[list]
+[*][b]Mocap[/b]: Install the [url=https://github.com/MATTRAX64/UltimateMenu/blob/main/UltimateMenu/Assets/GorillaMocap/GorillaMocap-BlenderAsset.zip]GorillaMocap Blender add-on[/url], then open it from the 3D Viewport or press [b]N[/b] to find it in the sidebar.
+[*][b]3D objects[/b]: Use [url=https://github.com/MATTRAX64/UltimateMenu/blob/main/UltimateMenu/Assets/GorillaSpawners/AutoBundle.unitypackage]AutoBundle.unitypackage[/url] to create your own bundles with the Unity version used by Gorilla Tag. You can also browse the [url=https://github.com/MATTRAX64/UltimateMenu/tree/main/GorillaSpawners_3D_Objects]community objects[/url].
+[/list]
+
+[size=5][b]Files and folders[/b][/size]
+
+UltimateMenu stores its data under [b]BepInEx/plugins/UltimateMenu/[/b]
+
+[list]
+[*][b]Profile.json[/b]: Menu settings
+[*][b]GorillaFaces/[/b]: Custom face images
+[*][b]GorillaMocap/[/b]: Mocap exports for Blender
+[*][b]GorillaSpawners/[/b]: 3D object .bundle files
+[*][b]GorillaStreams/[/b]: Text for OBS, including the room code and player count
+[/list]
+
+[line]
+
+[size=4][b]Privacy[/b][/size]
+
+[list]
+[*]This Nexus version has [b]no automatic update[/b] and [b]no error reports[/b].
+[*]At startup, it only reads the latest version number and release notes from GitHub. If a newer version exists, the version text turns yellow and opens this page. You download it by hand.
+[/list]
+
+[size=4][b]Warning[/b][/size]
+
+Using mods may result in a ban under the game's rules. Use UltimateMenu responsibly and at your own risk.
+
+[line]
+
+[center][b]MATTRAX[/b] · [url=https://mattraxer64xp.page.gd]Contact[/url] · [url=https://www.patreon.com/c/MATTRAXER64xp]Patreon[/url][/center]
