@@ -17,6 +17,9 @@ namespace UltimateMenu
         const int MaxPlayers = 32, MaxVersionLength = 24;
         readonly Dictionary<int, string> _users = new Dictionary<int, string>(MaxPlayers);
         readonly Dictionary<int,string> _names=new Dictionary<int,string>();
+        readonly Dictionary<int,string> _shares=new Dictionary<int,string>();
+        // The mods that go through the network, with the property each one writes. Nothing else can be seen from another PC.
+        static readonly (string Key,string Title)[] Connected={(GorillaSpawners.ObjectsKey,"Spawner.Title"),(GorillaRagdoll.NetworkKey,GorillaRagdoll.Title),(GorillaFaceTracking.FacePoseKey,"Face.Title")};
         Room? _room;
         Player? _localPlayer;
         string _statusKey = "Network.NoRoom";
@@ -59,6 +62,7 @@ namespace UltimateMenu
             {
                 MenuUI.Instance.RegisterPage(Title, DrawPage, MenuCategory.Social, false);
                 MenuUI.Instance.ConfigurePageActivation(Title,()=>_announce,SetSharing,"Network.SharingHint");
+                MenuUI.Instance.PlaceOnTop(Title, 2);
                 _registered = true;
             }
             if (Time.unscaledTime < _nextRefresh) return;
@@ -131,6 +135,9 @@ namespace UltimateMenu
                 var safe=new System.Text.StringBuilder(name.Length);
                 foreach(char c in name)if(!char.IsControl(c))safe.Append(c);
                 _names[player.ActorNumber]=safe.ToString();
+                string shares="";
+                foreach(var mod in Connected)if(player.CustomProperties[mod.Key]!=null)shares+=(shares.Length>0?", ":"")+I18n.T(mod.Title);
+                _shares[player.ActorNumber]=shares;
             }
         }
 
@@ -156,7 +163,7 @@ namespace UltimateMenu
             ui.Label(I18n.T(_statusKey),Theme.Dim,9);
             ui.EndCard();
             ui.Section(I18n.T("UI.MenuUsers")+" · "+_users.Count);
-            if(_users.Count==0)ui.Label(I18n.T("UI.NoMenuUsers"),Theme.Dim,9);
+            if(_users.Count==0){ui.BeginCard();ui.Label(I18n.T("UI.NoMenuUsers"),Theme.Dim,10);ui.EndCard();}
             bool releaseKnown = Log.TryReleaseVersion(Log.PublishedVersion, out var published);
             foreach(var user in _users)
             {
@@ -165,6 +172,8 @@ namespace UltimateMenu
                 int comparison = releaseKnown && Log.TryReleaseVersion(user.Value, out var version)
                     ? version.CompareTo(published) : 0;
                 ui.InfoRow(name, "v" + user.Value, valueColor: MenuUI.ReleaseVersionColor(comparison));
+                string shares=_shares.TryGetValue(user.Key,out string used)?used:"";
+                ui.Label(shares.Length>0?string.Format(I18n.T("Network.Shares"),shares):I18n.T("Network.SharesNone"),Theme.Text,9);
                 ui.EndCard();
             }
 

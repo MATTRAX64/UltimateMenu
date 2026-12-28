@@ -389,11 +389,13 @@ namespace UltimateMenu
             if (dist > _maxRenderDistance) { if (tag.Root.activeSelf) tag.Root.SetActive(false); return; }
             if (!tag.Root.activeSelf) { tag.Root.SetActive(true); ResetTag(tag); }
 
+            // Some maps make players tiny or giant: the tag keeps the same size compared to its player.
+            float size = Mathf.Clamp(rig.transform.lossyScale.y, .02f, 20f);
             Transform body = tag.BodyPivot != null ? tag.BodyPivot : rig.transform;
             float blend = 1f - Mathf.Exp(-FollowLerp * Time.unscaledDeltaTime);
             bool snap = !tag.Initialized || (otherPos - tag.SmoothedHeadPosition).sqrMagnitude > 4f;
             tag.SmoothedHeadPosition = snap ? otherPos : Vector3.Lerp(tag.SmoothedHeadPosition, otherPos, blend);
-            Vector3 targetPos = tag.SmoothedHeadPosition + body.up * _heightOffset;
+            Vector3 targetPos = tag.SmoothedHeadPosition + body.up * (_heightOffset * size);
             Vector3 facing = targetPos - headPos;
             if (facing.sqrMagnitude > 0.000001f)
             {
@@ -414,7 +416,7 @@ namespace UltimateMenu
 
             float scaleT = Mathf.InverseLerp(NearDistance, FarDistance, dist);
             float scaleMul = Mathf.Lerp(1f, MinScaleMul, scaleT);
-            tagTransform.localScale = Vector3.one * (0.01f * _baseSize * scaleMul);
+            tagTransform.localScale = Vector3.one * (0.01f * _baseSize * scaleMul * size);
 
             // Refresh metadata on changes, with a periodic fallback for late network updates.
             if (Time.unscaledTime < tag.NextInfoRefresh) return;
@@ -501,8 +503,6 @@ namespace UltimateMenu
         {
             ui.Section(I18n.T("NameTags.Section"));
 
-
-            ui.Space(6);
             ui.BeginCard();
             float newBase = ui.Slider(I18n.T("NameTags.BaseSizeShort"), _baseSize, MinBaseSize, MaxBaseSize, "0.00x");
             if (!Mathf.Approximately(newBase, _baseSize) && Enabled) { _baseSize = newBase; SaveSettings(); }
@@ -516,7 +516,6 @@ namespace UltimateMenu
             if (!Mathf.Approximately(newMaxDist, _maxRenderDistance) && Enabled) { _maxRenderDistance = newMaxDist; SaveSettings(); }
             ui.EndCard();
 
-            ui.Space(4);
             ui.BeginCard();
             ui.Label(I18n.T("NameTags.IconMode"), Theme.Dim, 9);
             ui.Space(4);

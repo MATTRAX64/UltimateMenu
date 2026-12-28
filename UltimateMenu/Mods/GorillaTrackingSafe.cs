@@ -1,15 +1,17 @@
-// Applies chest and hip tracker poses to the local avatar and solves the spine pose.
+// Applies chest and hip tracker poses to the local avatar and keeps the worn LIV camera on the chest.
 
-using GorillaLocomotion;
-using HarmonyLib;
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Text;
-using UnityEngine;
-
+#region GorillaTrackingSafe
 namespace UltimateMenu
 {
+    using System;
+    using System.Collections;
+    using System.Collections.Generic;
+    using System.Text;
+    using GorillaLocomotion;
+    using HarmonyLib;
+    using UnityEngine;
+
+    // Tracking modes: game body, smooth body, real trackers or custom.
     public class GorillaTrackingSafe : MonoBehaviour
     {
         public static GorillaTrackingSafe Instance { get; private set; }
@@ -47,8 +49,8 @@ namespace UltimateMenu
         GameObject _trkParent, _trkGo, _chestF, _hipF;
         Harmony _harmony;
 
-        // Le tracking n'a de sens qu'avec un casque VR actif. Sur PC (sans VR) il ne doit rien toucher,
-        // sinon le rig tourne sur lui-même.
+        // Tracking only makes sense with an active VR headset. On PC it must not touch anything,
+        // or the rig spins on itself.
         static bool InVr => UnityEngine.XR.XRSettings.isDeviceActive;
 
         float SmoothFactor() => 1f - Mathf.Exp(-Time.deltaTime / Mathf.Max(smoothDelay, 0.001f));
@@ -62,6 +64,7 @@ namespace UltimateMenu
                 return;
             }
             Instance = this;
+            LiveCameraAnchor.Start();
             LoadConfig();
             for (int i = 0; i < 64; i++) _tData[i] = new TrackerData { DeviceId = (uint)i };
             _harmony = new Harmony("com.mattrax.playertracking");
@@ -75,7 +78,7 @@ namespace UltimateMenu
             MenuUI.Instance?.RegisterPage("Tracking.Title", DrawPage, MenuCategory.Tracking);
         }
 
-        void OnDestroy() { StopAllCoroutines(); _harmony?.UnpatchSelf(); if (_trkParent != null) Destroy(_trkParent); if (Instance == this) Instance = null; }
+        void OnDestroy() { StopAllCoroutines(); LiveCameraAnchor.Stop(); _harmony?.UnpatchSelf(); if (_trkParent != null) Destroy(_trkParent); if (Instance == this) Instance = null; }
         void OnDisable() { StopAllCoroutines(); _calib = false; _autoCalibDone = false; }
 
         void OnPlayerSpawned()
@@ -100,13 +103,15 @@ namespace UltimateMenu
             _hipF.transform.SetParent(_trkParent.transform, false);
         }
 
+        // The list of trackers is only shown in the menu, and only used when the mod is on.
+        static bool MenuOpen => MenuUI.Instance != null && MenuUI.Instance.ScreenOpen || GorillaInterface.Instance != null && GorillaInterface.Instance.CastRequested;
         void Update()
         {
             bool nowEn = Enabled;
             if (nowEn != _wsE) { _wsE = nowEn; if (nowEn && currentMode == TrackingMode.Trackers) _autoCalibDone = false; }
 
             _devRefreshT += Time.deltaTime;
-            if (_devRefreshT >= 3f) { _devRefreshT = 0f; if (currentMode != TrackingMode.Trackers) RefreshTrackers(); }
+            if (_devRefreshT >= 3f && (nowEn || MenuOpen)) { _devRefreshT = 0f; if (currentMode != TrackingMode.Trackers) RefreshTrackers(); }
             if (currentMode == TrackingMode.Trackers && !_ready) UseSafeMode();
 
             if (nowEn && currentMode == TrackingMode.Trackers && !_autoCalibDone && _activeCount > 0) { _autoCalibDone = true; StartCalibration(); }
@@ -222,38 +227,6 @@ namespace UltimateMenu
             _cdText = "";
         }
 
-        // TEMP diagnostic: where the hand dock (what held objects attach to) really ends up relative to the hand target.
-        // Compare the numbers with the torso straight, then leaned. Remove (or set HandDiag = false) once the offset is understood.
-        public bool HandDiag = true;
-        float _diagNext;
-
-        static string PathOf(Transform t)
-        {
-            string s = t.name; int depth = 7;
-            while (t.parent != null && depth-- > 0) { t = t.parent; s = t.name + "/" + s; }
-            return s;
-        }
-
-        static void DiagHand(string side, Transform dock, VRMap map)
-        {
-            if (dock == null || map == null || map.rigTarget == null) return;
-            Transform target = map.rigTarget;
-            Vector3 local = target.InverseTransformPoint(dock.position);
-            Log.Info($"[HandDiag] {side} dock={PathOf(dock)} children={dock.childCount} dockToTarget={Vector3.Distance(dock.position, target.position):F3}m localInTarget=({local.x:F3},{local.y:F3},{local.z:F3}) rotDiff={Quaternion.Angle(dock.rotation, target.rotation):F1}deg");
-        }
-
-        void LateUpdate()
-        {
-            if (!HandDiag || !Enabled || Time.unscaledTime < _diagNext) return;
-            _diagNext = Time.unscaledTime + 2f;
-            var tagger = GorillaTagger.Instance;
-            var rig = tagger != null ? tagger.offlineVRRig : null;
-            if (rig == null || rig.myBodyDockPositions == null) return;
-            Log.Info($"[HandDiag] torsoVsBody={Quaternion.Angle(rig.transform.rotation, GTPlayerTransform.BodyRotation):F1}deg");
-            DiagHand("L", rig.myBodyDockPositions.leftHandTransform, rig.leftHand);
-            DiagHand("R", rig.myBodyDockPositions.rightHandTransform, rig.rightHand);
-        }
-
         // World pose of a hand target as the game computed it this frame (device based), kept so the rig rotation can never move it.
         struct MapPose { public Vector3 Pos; public Quaternion Rot; public bool Valid; }
         MapPose _poseRight, _poseLeft;
@@ -284,6 +257,7 @@ namespace UltimateMenu
         internal void ApplyTracking(VRRig rig)
         {
             if (!isActiveAndEnabled || !Enabled || !InVr || rig == null || _chestF == null) { _poseRight.Valid = _poseLeft.Valid = false; return; }
+            LiveCameraAnchor.BeforeTurn(rig.transform.rotation);
 
             // The game already ran its own MapMine for the hands this frame: these poses are the correct, device-based ones.
             CapturePose(rig.rightHand, ref _poseRight);
@@ -420,10 +394,10 @@ namespace UltimateMenu
             if (Enabled && available[picked] != currentMode) { currentMode = available[picked]; if (currentMode == TrackingMode.Trackers) _autoCalibDone = false; SaveConfig(); }
             ui.Space(6);
             string[] modeDescs = { I18n.T("Tracking.ModeFangameDesc"), I18n.T("Tracking.ModeSmoothDesc"), I18n.T("Tracking.ModeTrackersDesc"), I18n.T("Tracking.ModeCustomDesc") };
-            ui.Label(modeDescs[(int)currentMode], Theme.Dim, 8);
+            ui.Label(modeDescs[(int)currentMode], Theme.Dim, 9);
             ui.EndCard();
 
-            ui.Space(6); ui.BeginCard();
+            ui.BeginCard();
             float ms = smoothDelay * 1000f;
             float newMs = ui.Slider(I18n.T("Tracking.Smooth"), ms, 10f, 500f, "0");
             if (Enabled && !Mathf.Approximately(newMs, ms)) { smoothDelay = newMs / 1000f; SaveConfig(); }
@@ -431,7 +405,7 @@ namespace UltimateMenu
 
             if (currentMode == TrackingMode.Trackers)
             {
-                ui.Space(6); ui.Section(I18n.T("Tracking.Detected"));
+                ui.Section(I18n.T("Tracking.Detected"));
                 ui.BeginCard();
                 var chest = GetTrackerByRole(TrackerRole.Chest);
                 bool chestOk = chest != null && chest.IsValid;
@@ -440,10 +414,10 @@ namespace UltimateMenu
                 if (chestOk) ui.InfoRow(I18n.T("Tracking.Chest"), "[" + chest.DeviceId + "] " + chest.Serial, 80f);
                 ui.InfoRow(I18n.T("Tracking.ActiveDevices"), _activeCount.ToString(), 80f);
                 ui.Space(6);
-                if (ui.Btn(I18n.T("Tracking.Reassign"), ui.TB3, Theme.Text) && Enabled) AutoAssignTrackers();
+                if (ui.Btn(I18n.T("Tracking.Reassign"), ui.TB3, Theme.Text) && Enabled) ui.Later(AutoAssignTrackers);
                 ui.EndCard();
 
-                ui.Space(6); ui.BeginCard();
+                ui.BeginCard();
                 GUILayout.BeginHorizontal();
                 ui.Label(I18n.T("Tracking.Calibration"), Theme.Dim, 9, true);
                 GUILayout.FlexibleSpace();
@@ -454,14 +428,14 @@ namespace UltimateMenu
                 else ui.Space(6);
 
                 GUILayout.BeginHorizontal();
-                if (ui.Btn(I18n.T("Tracking.CalibrateBtn"), ui.TA, Color.white) && Enabled) StartCalibration();
-                if (_calib) { GUILayout.Space(6); if (ui.Btn(I18n.T("Tracking.ResetCalib"), ui.TR, Color.white) && Enabled) _calib = false; }
+                if (ui.Btn(I18n.T("Tracking.CalibrateBtn"), ui.TA, Color.white) && Enabled) ui.Later(StartCalibration);
+                if (_calib) { GUILayout.Space(8f*UI.Scale); if (ui.Btn(I18n.T("Tracking.ResetCalib"), ui.TR, Color.white) && Enabled) ui.Later(() => _calib = false); }
                 GUILayout.EndHorizontal();
                 ui.Space(4);
-                ui.Label(I18n.T("Tracking.CalibrateHint"), Theme.Dim, 8);
+                ui.Label(I18n.T("Tracking.CalibrateHint"), Theme.Dim, 9);
                 ui.EndCard();
 
-                ui.Space(6); ui.Section(I18n.T("Tracking.Offset"));
+                ui.Section(I18n.T("Tracking.Offset"));
                 ui.BeginCard();
                 float nx = ui.Slider(I18n.T("Tracking.OffsetX"), trackerOffsetX, -180f, 180f, "0");
                 float ny = ui.Slider(I18n.T("Tracking.OffsetY"), trackerOffsetY, -180f, 180f, "0");
@@ -480,7 +454,7 @@ namespace UltimateMenu
                 bool roll = ui.Toggle(I18n.T("Tracking.FollowRoll"), customRoll);
                 if (Enabled && (pitch != customPitch || yaw != customYaw || roll != customRoll)) { customPitch = pitch; customYaw = yaw; customRoll = roll; SaveConfig(); }
                 ui.EndCard();
-                ui.Space(6); ui.Section(I18n.T("Tracking.CustomOffset"));
+                ui.Section(I18n.T("Tracking.CustomOffset"));
                 ui.BeginCard();
                 float nx = ui.Slider(I18n.T("Tracking.OffsetX"), customOffsetX, -180f, 180f, "0");
                 float ny = ui.Slider(I18n.T("Tracking.OffsetY"), customOffsetY, -180f, 180f, "0");
@@ -507,8 +481,10 @@ namespace UltimateMenu
         }
     }
 
+    // What a tracker is worn on.
     public enum TrackerRole { None, Chest, Hip }
 
+    // One tracker: where it is, raw and smoothed.
     public class TrackerData
     {
         public uint DeviceId; public TrackerRole Role;
@@ -524,12 +500,14 @@ namespace UltimateMenu
         }
     }
 
+    // Chest and hip rotations found by SpineIK.
     public struct SpineResult
     {
         public Quaternion ChestRotation, UpperSpineRotation, LowerSpineRotation;
         public float HeadLeanAngle; public Vector3 HeadLeanAxis;
     }
 
+    // Works out the spine from the head and the trackers.
     public static class SpineIK
     {
         public static SpineResult SolveSpine(Quaternion chestRot, Quaternion hipRot, Quaternion headRot, Quaternion baseRot, bool hasHip)
@@ -552,3 +530,211 @@ namespace UltimateMenu
         }
     }
 }
+#endregion
+
+#region GorillaTracking
+namespace UltimateMenu
+{
+    using System;
+    using System.Reflection;
+    using UnityEngine;
+
+    // Reads the body trackers from SteamVR. Optional: no Valve types in the assembly metadata.
+    internal sealed class GorillaTracking
+    {
+        object _system;
+        Array _poses;
+        MethodInfo _read, _deviceClass;
+        FieldInfo _connected, _valid, _matrix;
+        FieldInfo[] _elements;
+        object[] _readArgs;
+        readonly object[] _classArgs = new object[1];
+        bool _stopped;
+
+        internal void Stop() { _stopped = true; _system = null; _poses = null; }
+        bool Initialize()
+        {
+            if (_stopped) return false;
+            if (_system != null) return true;
+            Type openVR = null;
+            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                openVR = assembly.GetType("Valve.VR.OpenVR", false);
+                if (openVR != null) break;
+            }
+            if (openVR == null) return false;
+            var system = openVR.GetProperty("System", BindingFlags.Public | BindingFlags.Static)?.GetValue(null);
+            if (system == null) return false;
+            var type = system.GetType();
+            _read = type.GetMethod("GetDeviceToAbsoluteTrackingPose");
+            _deviceClass = type.GetMethod("GetTrackedDeviceClass");
+            if (_read == null || _deviceClass == null) return false;
+            var parameters = _read.GetParameters();
+            Type poseType = parameters[2].ParameterType.GetElementType();
+            _poses = Array.CreateInstance(poseType, 64);
+            _connected = poseType.GetField("bDeviceIsConnected"); _valid = poseType.GetField("bPoseIsValid");
+            _matrix = poseType.GetField("mDeviceToAbsoluteTracking");
+            _elements = new FieldInfo[12];
+            for (int i = 0; i < 12; i++) _elements[i] = _matrix.FieldType.GetField("m" + i);
+            _readArgs = new[] { Enum.ToObject(parameters[0].ParameterType, 1), (object)0f, _poses };
+            _system = system;
+            return true;
+        }
+        // Reads active tracker poses into the buffers supplied by the caller.
+        internal int Read(TrackerData[] trackers, uint[] active)
+        {
+            if (!Initialize()) return 0;
+            _read.Invoke(_system, _readArgs);
+            int count = 0;
+            for (int i = 0; i < Math.Min(_poses.Length, trackers.Length); i++)
+            {
+                var tracker = trackers[i]; tracker.IsConnected = false; tracker.IsValid = false;
+                object pose = _poses.GetValue(i);
+                if (!(bool)_connected.GetValue(pose) || !(bool)_valid.GetValue(pose)) continue;
+                _classArgs[0] = (uint)i;
+                // OpenVR GenericTracker = 3; controllers and the headset are not body trackers.
+                if (Convert.ToInt32(_deviceClass.Invoke(_system, _classArgs)) != 3) continue;
+                object matrix = _matrix.GetValue(pose);
+                float M(int index) => (float)_elements[index].GetValue(matrix);
+                Vector3 position = new Vector3(M(3), M(7), -M(11));
+                Vector3 forward = new Vector3(M(2), M(6), -M(10)), up = new Vector3(M(1), M(5), -M(9));
+                if (!Finite(position) || !Finite(forward) || !Finite(up) || forward.sqrMagnitude < .001f || up.sqrMagnitude < .001f) continue;
+                tracker.RawPosition = position; tracker.RawRotation = Quaternion.LookRotation(forward, up);
+                tracker.IsConnected = tracker.IsValid = true;
+                if (string.IsNullOrEmpty(tracker.Serial)) tracker.Serial = "Tracker " + i;
+                active[count++] = (uint)i;
+            }
+            return count;
+        }
+        // Headset (device 0) rotation in OpenVR tracking space, converted to Unity axes.
+        // Used at calibration to find the yaw between the SteamVR space and the game's tracking space.
+        internal bool TryGetHeadRotation(out Quaternion rotation)
+        {
+            rotation = Quaternion.identity;
+            if (_system == null || _poses == null || _poses.Length == 0) return false;
+            object pose = _poses.GetValue(0);
+            if (!(bool)_connected.GetValue(pose) || !(bool)_valid.GetValue(pose)) return false;
+            object matrix = _matrix.GetValue(pose);
+            float M(int index) => (float)_elements[index].GetValue(matrix);
+            // Correct right-handed -> left-handed conversion: forward = -column 2 (z flipped), up = column 1 (z flipped).
+            Vector3 forward = new Vector3(-M(2), -M(6), M(10)), up = new Vector3(M(1), M(5), -M(9));
+            if (!Finite(forward) || !Finite(up) || forward.sqrMagnitude < .001f || up.sqrMagnitude < .001f) return false;
+            rotation = Quaternion.LookRotation(forward, up);
+            return true;
+        }
+        static bool Finite(Vector3 value) => Finite(value.x) && Finite(value.y) && Finite(value.z);
+        static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+    }
+}
+#endregion
+
+#region LiveCameraAnchor
+namespace UltimateMenu
+{
+    using System;
+    using System.Reflection;
+    using GorillaLocomotion;
+    using HarmonyLib;
+    using UnityEngine;
+
+    // Keeps the LIV camera and its strap on the real chest when the body leans or turns.
+    internal static class LiveCameraAnchor
+    {
+        // Same place on the chest as the game (LckBodyCameraSpawner.Tick).
+        static readonly Vector3 OnChest = new Vector3(0f, -0.05f, 0.1f);
+
+        static bool _following, _error, _ready;
+        static LckBodyCameraSpawner _holder;
+        static FieldInfo _spawner;
+        static Action<LckBodyCameraSpawner> _drawStrap;
+        static Transform _anchor, _chest, _bonesOf;
+        static Quaternion _upright, _gameRotation;
+        static int _turnedFrame = -1;
+
+        internal static void Start() { Application.onBeforeRender -= Follow; Application.onBeforeRender += Follow; }
+
+        internal static void Stop()
+        {
+            Application.onBeforeRender -= Follow;
+            if (!_following) return;
+            _following = false;
+            try { if (_holder != null && Body != null) _holder.SetFollowTransform(Body); }
+            catch (Exception e) { _error = true; Log.Err("LIV camera on the chest", e); }
+        }
+
+        // How the game placed the player this frame, before the tracking of this mod turned it.
+        internal static void BeforeTurn(Quaternion gameRotation) { _gameRotation = gameRotation; _turnedFrame = Time.frameCount; }
+
+        static Transform Body => GTPlayer.Instance != null && GTPlayer.Instance.bodyCollider != null ? GTPlayer.Instance.bodyCollider.transform : null;
+
+        // Runs once everything has moved the body, right before the picture is drawn.
+        static void Follow()
+        {
+            if (_error) return;
+            try { Move(); }
+            catch (Exception e) { _error = true; Log.Err("LIV camera on the chest", e); }
+        }
+
+        static void Move()
+        {
+            if (!_ready)
+            {
+                _ready = true;
+                _spawner = AccessTools.Field(typeof(LckWallCameraSpawner), "_bodySpawner");
+                MethodInfo strap = AccessTools.Method(typeof(LckBodyCameraSpawner), "UpdateCameraStrap");
+                if (strap != null) _drawStrap = (Action<LckBodyCameraSpawner>)Delegate.CreateDelegate(typeof(Action<LckBodyCameraSpawner>), strap);
+                if (_spawner == null) Log.Info("LIV camera on the chest: not found in this version of the game.");
+            }
+            var current = _spawner?.GetValue(null) as LckBodyCameraSpawner;
+            if (current != _holder) { _holder = current; _following = false; }
+            VRRig rig = VRRig.LocalRig;
+            if (_holder == null || rig == null) return;
+            Transform body = Body, holder = _holder.transform, root = rig.transform, parent = holder.parent;
+            if (body == null || parent == null) return;
+            if (_bonesOf != root || _chest == null)
+            {
+                _bonesOf = root;
+                var ik = rig.GetComponentInChildren<GorillaIK>(true);
+                _chest = ik != null && ik.bodyBone != null ? ik.bodyBone : root.Find("rig/body_pivot");
+                if (_chest == null) { _error = true; Log.Info("LIV camera on the chest: the chest of the player was not found."); return; }
+                _upright = AccessTools.Field(typeof(GorillaIK), "bodyInitialRot")?.GetValue(ik) is Quaternion start && ik != null ? start : _chest.localRotation;
+            }
+
+            if (_anchor == null) { _anchor = new GameObject("UM_LiveCameraAnchor").transform; _following = false; }
+            if (_anchor.parent != parent) { _anchor.SetParent(parent, false); _following = false; }
+            Quaternion game = _turnedFrame == Time.frameCount ? _gameRotation : root.rotation;
+            ChestPose.Solve(root, _chest, _upright, game, body.position, body.rotation, out Vector3 position, out Quaternion rotation);
+            _anchor.SetPositionAndRotation(position, rotation);
+
+            // The game reads the anchor itself, so grabbing the camera and putting it back work at the real place too.
+            if (!_following) { _following = true; _holder.SetFollowTransform(_anchor); }
+            // The game already placed the camera and drew the strap earlier in this frame: do both again at the right place.
+            holder.SetPositionAndRotation(parent.TransformPoint(_anchor.localPosition + _anchor.localRotation * OnChest), _anchor.rotation);
+            if (_holder.isActiveAndEnabled) _drawStrap?.Invoke(_holder);
+        }
+    }
+}
+#endregion
+
+#region ChestPose
+namespace UltimateMenu
+{
+    using UnityEngine;
+
+    // Moves something held on an upright body to the same place on the real chest.
+    internal static class ChestPose
+    {
+        // Something held at a fixed place on an upright body, moved to the same place on the chest as it really is.
+        // upright = local rotation of the chest when the player stands straight. gameRotation = rotation the game gave to the player.
+        internal static void Solve(Transform root, Transform chest, Quaternion upright, Quaternion gameRotation, Vector3 at, Quaternion facing, out Vector3 position, out Quaternion rotation)
+        {
+            Quaternion toRoot = Quaternion.Inverse(root.rotation);
+            Vector3 chestUpright = root.position + gameRotation * (toRoot * (chest.position - root.position));
+            Quaternion turnUpright = gameRotation * (toRoot * chest.parent.rotation) * upright;
+            Quaternion turn = chest.rotation * Quaternion.Inverse(turnUpright);
+            position = chest.position + turn * (at - chestUpright);
+            rotation = turn * facing;
+        }
+    }
+}
+#endregion

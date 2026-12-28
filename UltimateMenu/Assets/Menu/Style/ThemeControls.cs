@@ -1,5 +1,6 @@
 // Draws controls for changing menu colors and appearance.
 
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace UltimateMenu
@@ -8,49 +9,145 @@ namespace UltimateMenu
     {
         void DrawThemeChoices()
         {
-            int selected = Theme.Current == ThemePreset.Clair ? 0 : 1;
-            string[] labels = { I18n.T("Core.theme_light"), I18n.T("Core.theme_dark") };
-            Rect bar = GUILayoutUtility.GetRect(GUIContent.none, GUIStyle.none, GUILayout.Height(42f * UI.Scale), GUILayout.ExpandWidth(true));
-            UI.DrawGlass(bar, MenuStyle.Input, Mathf.RoundToInt(bar.height / 2));
-            float width = (bar.width - 6f * UI.Scale) / 2f;
-            float position = MenuStyle.Animate("theme-selection", selected);
-            Rect pill = new Rect(bar.x + 3f * UI.Scale + position * width, bar.y + 3f * UI.Scale, width, bar.height - 6f * UI.Scale);
-            UI.DrawGlass(pill, Theme.Accent, Mathf.RoundToInt(pill.height / 2));
-            for (int i = 0; i < 2; i++)
-            {
-                Rect button = new Rect(bar.x + 3f * UI.Scale + i * width, pill.y, width, pill.height);
-                GUI.Label(button, labels[i], UI.Sty(i == selected ? MenuStyle.OnAccent : Theme.Text, 10, i == selected, TextAnchor.MiddleCenter));
-                if (ControlButton(button, new GUIContent("", labels[i]), GUIStyle.none))
-                {
-                    Theme.SetSimpleMode(i == 0);
-                }
-            }
-            Space(10);
+            int mode = Theme.Current == ThemePreset.Clair ? 0 : 1;
+            int chosen = ModePicker(new[] { I18n.T("Core.theme_light"), I18n.T("Core.theme_dark") }, mode, 2);
+            if (chosen != mode) Theme.SetSimpleMode(chosen == 0);
             Color color = Theme.Accent;
-            bool changed = ColorPickerHSV(ref color, I18n.T("Core.color_accent"), compact: true);
-            if (changed) Theme.SetSimpleColor(color);
+            if (ColorPickerHSV(ref color)) Theme.SetSimpleColor(color);
         }
 
-        // Draws the brightness control and reads its selected value.
-        float VerticalBrightness(Rect rect, float value, Color hue)
+        static void DrawDisc(Vector2 center, float size, Color color) =>
+            UI.DrawRounded(new Rect(center.x - size * .5f, center.y - size * .5f, size, size), color, Mathf.RoundToInt(size * .5f));
+
+        // The menu shapes darken their color a little. Color previews must show the exact one.
+        static void DrawTrueColor(Rect rect, Color color, float radius)
         {
-            // Draw strips directly: no texture regeneration or camera effect.
-            for (int i = 0; i < 32; i++)
+            color.a = 1f;
+            GUI.DrawTexture(rect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, color * GUI.color, 0f, radius);
+        }
+
+        // Remembers the position in the square: black, white and gray alone do not tell which color they came from.
+        sealed class PickerState
+        {
+            public float H, S, V;
+            Color _last = new Color(-1f, -1f, -1f);
+            public Color Color => Color.HSVToRGB(H, S, V);
+            public void Follow(Color color)
             {
-                Rect strip = new Rect(rect.x, rect.y + rect.height * i / 32f, rect.width, rect.height / 32f + 1f);
-                GUI.DrawTexture(strip, Texture2D.whiteTexture, ScaleMode.StretchToFill, false, 0f,
-                    Color.Lerp(hue, Color.black, i / 31f), 0f, 0f);
+                if (Mathf.Abs(color.r - _last.r) + Mathf.Abs(color.g - _last.g) + Mathf.Abs(color.b - _last.b) < .004f) return;
+                _last = color;
+                Color.RGBToHSV(color, out float hue, out float saturation, out V);
+                if (V > 0f) S = saturation;
+                if (V > 0f && saturation > 0f) H = hue;
             }
+            public void Remember(Color color) => _last = color;
+        }
+        readonly Dictionary<int, PickerState> _pickers = new Dictionary<int, PickerState>();
+
+        const int HueSteps = 180;
+        static readonly Texture2D[] ColorSquares = new Texture2D[HueSteps];
+        static Texture2D _hueTexture;
+        static Texture2D PickerTexture(int width, int height, System.Func<float, float, Color> paint)
+        {
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color[width * height];
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                    pixels[y * width + x] = paint(x / (width - 1f), height > 1 ? y / (height - 1f) : 1f);
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            return texture;
+        }
+        static Texture2D ColorSquare(float hue)
+        {
+            int step = Mathf.RoundToInt(hue * HueSteps) % HueSteps;
+            if (ColorSquares[step] == null)
+                ColorSquares[step] = PickerTexture(48, 48, (x, y) => Color.HSVToRGB(step / (float)HueSteps, x, y));
+            return ColorSquares[step];
+        }
+
+        // Square: white on the left, the full color on the right, black at the bottom. The bar below chooses which color.
+        public bool ColorPickerHSV(ref Color color, string label = "")
+        {
+            if (!string.IsNullOrEmpty(label)) Label(label, Theme.Text, 10);
+            float scale = UI.Scale;
+            int squareId = GUIUtility.GetControlID(FocusType.Passive), hueId = GUIUtility.GetControlID(FocusType.Passive);
+            if (!_pickers.TryGetValue(squareId, out var picker)) _pickers[squareId] = picker = new PickerState();
+            picker.Follow(color);
+
+            Rect square = GUILayoutUtility.GetRect(GUIContent.none, UI.RowStyle, GUILayout.Height(130f * scale), GUILayout.ExpandWidth(true));
+            Rect row = GUILayoutUtility.GetRect(GUIContent.none, UI.RowStyle, GUILayout.Height(24f * scale), GUILayout.ExpandWidth(true));
+            var preview = new Rect(row.xMax - 44f * scale, row.y, 44f * scale, row.height);
+            var hueBar = new Rect(row.x, row.center.y - 8f * scale, row.width - 56f * scale, 16f * scale);
+
+            bool changed = false;
+            float hue = picker.H;
+            if (DragInside(square, squareId, out Vector2 at)) { picker.S = at.x; picker.V = 1f - at.y; changed = true; }
+            if (DragInside(new Rect(hueBar.x, row.y, hueBar.width, row.height), hueId, out at)) hue = at.x;
+            if (_vrInDraw)
+            {
+                const int columns = 6, rows = 4;
+                for (int i = 0; i < columns * rows; i++)
+                {
+                    int x = i % columns, y = i / columns;
+                    var target = new Rect(square.x + square.width * x / columns, square.y + square.height * y / rows, square.width / columns, square.height / rows);
+                    if (!ControlButton(target, new GUIContent("", label + " " + i), GUIStyle.none)) continue;
+                    picker.S = x / (columns - 1f); picker.V = 1f - y / (rows - 1f); changed = true;
+                }
+                hue = AdjustVrSlider(hueBar, "hue " + label, hue, 0f, 1f, false);
+            }
+            if (!Mathf.Approximately(hue, picker.H))
+            {
+                picker.H = hue; changed = true;
+                // From black, white or gray the bar alone would change nothing: jump to the full color.
+                if (picker.S < .1f || picker.V < .1f) picker.S = picker.V = 1f;
+            }
+            if (changed)
+            {
+                float alpha = color.a;
+                color = picker.Color;
+                color.a = alpha;
+                picker.Remember(color);
+            }
+
+            if (Event.current.type == EventType.Repaint)
+            {
+                if (_hueTexture == null) _hueTexture = PickerTexture(256, 1, (x, y) => Color.HSVToRGB(x, 1f, 1f));
+                GUI.DrawTexture(square, ColorSquare(picker.H), ScaleMode.StretchToFill, true, 0f, GUI.color, 0f, 10f * scale);
+                GUI.DrawTexture(hueBar, _hueTexture, ScaleMode.StretchToFill, true, 0f, GUI.color, 0f, hueBar.height * .5f);
+                DrawTrueColor(preview, color, 8f * scale);
+
+                var shadow = new Color(0f, 0f, 0f, .45f);
+                float inset = 8f * scale, size = 11f * scale;
+                var mark = new Vector2(Mathf.Clamp(Mathf.Lerp(square.xMin, square.xMax, picker.S), square.xMin + inset, square.xMax - inset),
+                    Mathf.Clamp(Mathf.Lerp(square.yMax, square.yMin, picker.V), square.yMin + inset, square.yMax - inset));
+                DrawDisc(mark, size + 7f * scale, shadow);
+                DrawDisc(mark, size + 5f * scale, Color.white);
+                DrawTrueColor(new Rect(mark.x - size * .5f, mark.y - size * .5f, size, size), color, size * .5f);
+
+                float hueX = Mathf.Clamp(Mathf.Lerp(hueBar.xMin, hueBar.xMax, picker.H), hueBar.xMin + 5f * scale, hueBar.xMax - 5f * scale);
+                DrawDisc(new Vector2(hueX, hueBar.center.y), 24f * scale, shadow);
+                DrawDisc(new Vector2(hueX, hueBar.center.y), 22f * scale, Color.white);
+                DrawTrueColor(new Rect(hueX - 8f * scale, hueBar.center.y - 8f * scale, 16f * scale, 16f * scale), Color.HSVToRGB(picker.H, 1f, 1f), 8f * scale);
+            }
+            return changed;
+        }
+
+        // Follows the mouse from the click to the release, even outside the shape. "at" goes from 0 to 1.
+        bool DragInside(Rect rect, int id, out Vector2 at)
+        {
+            at = Vector2.zero;
             IgnorePcGesture(rect);
-            float result = GUI.VerticalSlider(rect, value, 1f, 0f, GUIStyle.none, GUIStyle.none);
-            if (_vrInDraw) for (int i = 0; i < 10; i++)
-            {
-                Rect target = new Rect(rect.x, rect.y + rect.height * i / 10f, rect.width, rect.height / 10f);
-                if (ControlButton(target, "", GUIStyle.none)) result = 1f - i / 9f;
-            }
-            float y = rect.y + (1f - result) * rect.height;
-            UI.DrawRounded(new Rect(rect.x - 3f * UI.Scale, y - 3f * UI.Scale, rect.width + 6f * UI.Scale, 6f * UI.Scale), Color.white, 3);
-            return result;
+            if (_vrInDraw || !GUI.enabled) return false;
+            var ev = Event.current;
+            EventType type = ev.GetTypeForControl(id);
+            if (type == EventType.MouseDown && ev.button == 0 && rect.Contains(ev.mousePosition)) GUIUtility.hotControl = id;
+            if (GUIUtility.hotControl != id) return false;
+            if (type == EventType.MouseUp) { GUIUtility.hotControl = 0; ev.Use(); return false; }
+            if (type != EventType.MouseDown && type != EventType.MouseDrag) return false;
+            at = new Vector2(Mathf.InverseLerp(rect.xMin, rect.xMax, ev.mousePosition.x), Mathf.InverseLerp(rect.yMin, rect.yMax, ev.mousePosition.y));
+            ev.Use();
+            return true;
         }
     }
 }

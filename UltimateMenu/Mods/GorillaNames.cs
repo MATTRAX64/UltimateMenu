@@ -11,6 +11,7 @@ namespace UltimateMenu
     using System.Collections;
     using TMPro;
 
+    // Saved names and the page to pick one.
     public class GorillaNames : MonoBehaviour
     {
         public static GorillaNames Instance { get; private set; }
@@ -27,7 +28,10 @@ namespace UltimateMenu
         readonly Dictionary<TMP_Text,string> _writtenLabels=new Dictionary<TMP_Text,string>();
         float _nextLabelScan, _nextCheck;
 
-        void Awake() { Instance = this; Load(); }
+        void Awake() { Instance = this; Load(); UnityEngine.SceneManagement.SceneManager.sceneLoaded += SceneLoaded; }
+        void OnDestroy() => UnityEngine.SceneManagement.SceneManager.sceneLoaded -= SceneLoaded;
+        void SceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode) { _newMapUntil = Time.unscaledTime + 30f; _nextLabelScan = Mathf.Min(_nextLabelScan, Time.unscaledTime + 1f); }
+        float _newMapUntil;
         void Start() { Invoke(nameof(Init), 3f); MenuUI.Instance?.RegisterPage("Names.Title", Draw, MenuCategory.Gameplay); }
 
         void Init()
@@ -40,8 +44,13 @@ namespace UltimateMenu
 
         static bool IsOutfitLabel(TMP_Text text)
         {
-            if(text==null || string.IsNullOrEmpty(text.text) || text.text.Length>256) return false;
-            string label=TopLabel(text.text).ToLowerInvariant();
+            string raw=text==null?null:text.text;
+            if(string.IsNullOrEmpty(raw) || raw.Length>256) return false;
+            int end=raw.IndexOf('\n');if(end<0)end=raw.Length;
+            // Nearly every text of the game stops here, before the slower checks.
+            if(raw.IndexOf('<',0,end)<0 && raw.IndexOf("outfit",0,end,System.StringComparison.OrdinalIgnoreCase)<0
+                && raw.IndexOf("tenue",0,end,System.StringComparison.OrdinalIgnoreCase)<0 && raw.IndexOf("pack",0,end,System.StringComparison.OrdinalIgnoreCase)<0)return false;
+            string label=TopLabel(raw).ToLowerInvariant();
             bool numbered=false;foreach(char c in label)if(char.IsDigit(c)){numbered=true;break;}
             if(!numbered || !(label.Contains("outfit")||label.Contains("tenue")||label.Contains("pack")))return false;
             for(Transform parent=text.transform;parent!=null;parent=parent.parent)
@@ -55,7 +64,7 @@ namespace UltimateMenu
         {
             if(string.IsNullOrEmpty(text))return "";
             int end=text.IndexOf('\n');string top=(end<0?text:text.Substring(0,end)).Trim();
-            return System.Text.RegularExpressions.Regex.Replace(top,"<[^>]{0,64}>","");
+            return top.IndexOf('<')<0?top:System.Text.RegularExpressions.Regex.Replace(top,"<[^>]{0,64}>","");
         }
         void ScanOutfitLabels()
         {
@@ -80,10 +89,29 @@ namespace UltimateMenu
                 _writtenLabels[text]=text.text;
                 if(string.IsNullOrEmpty(currentOutfit)&&text.gameObject.activeInHierarchy)currentOutfit=TopLabel(text.text);
             }
+            // This looks at every text of the game: less often once the wardrobes are known, except just after a new map.
+            if(_outfitLabels.Count>0&&Time.unscaledTime>_newMapUntil)_nextLabelScan=Time.unscaledTime+15f;
+        }
+
+        // What is being typed. The name is sent once the player stops typing, not at each letter.
+        readonly Dictionary<string,string> _drafts=new Dictionary<string,string>();
+        float _draftAt=-1f;
+        void CommitDrafts(bool apply)
+        {
+            _draftAt=-1f;bool changed=false;
+            foreach(var draft in _drafts)
+            {
+                string name=CleanName(draft.Value);
+                if(name.Length==0||!saved.TryGetValue(draft.Key,out string before)||before==name)continue;
+                saved[draft.Key]=name;changed=true;
+                if(apply&&Enabled&&draft.Key==currentOutfit)ApplyPreset(name);
+            }
+            if(changed)Save();
         }
 
         void Update()
         {
+            if(_draftAt>=0&&Time.unscaledTime>=_draftAt)CommitDrafts(true);
             if(!Enabled || Time.unscaledTime<_nextCheck)return;
             _nextCheck=Time.unscaledTime+.15f;
             if(Time.unscaledTime>=_nextLabelScan)ScanOutfitLabels();
@@ -196,6 +224,7 @@ namespace UltimateMenu
         }
         void OnDisable()
         {
+            if(_draftAt>=0)CommitDrafts(false);
             if(_nameSync!=null){StopCoroutine(_nameSync);_nameSync=null;}
         }
 
@@ -206,9 +235,6 @@ namespace UltimateMenu
             return CleanName(MenuPrefs.GetString("playerName", "Gorilla"));
         }
         static string CleanName(string name)=>NameContent.Plain(name);
-
-        string TMP(object o, PropertyInfo p) { try { return p?.GetValue(o)?.ToString() ?? ""; } catch { return ""; } }
-        string Top(string s) => TopLabel(s);
 
         object FindOutfitTMP()
         {
@@ -230,19 +256,25 @@ namespace UltimateMenu
             return null;
         }
 
-        object GetTMP(string path) => GameObject.Find(path)?.GetComponents<Component>().FirstOrDefault(c => c.GetType().Name.Contains("TextMeshPro"));
-
+        const int RowsPerPage=6;
+        int _page,_shownPages=1;
         void Draw(MenuUI ui)
         {
             ui.BeginCard();
-            ui.InfoRow(I18n.T("Names.Outfit"),string.IsNullOrEmpty(currentOutfit)?"—":currentOutfit);
-            ui.InfoRow(I18n.T("Names.Pseudo"),GetPlayerName());
-            ui.Label(I18n.T("UI.OutfitCopies")+" "+_outfitLabels.Count,Theme.Dim,9);
+            ui.Label(I18n.T("Names.Now"),Theme.Dim,10);
+            ui.Label(GetPlayerName(),Theme.Text,20,true);
+            if(!string.IsNullOrEmpty(currentOutfit))ui.Label(string.Format(I18n.T("Names.Worn"),currentOutfit),Theme.Accent,10,true);
             ui.EndCard();
-            ui.Section(I18n.T("Names.Presets")+" · "+saved.Count);
-            if(saved.Count==0)ui.Label(I18n.T("Names.NoPresets"),Theme.Dim,9);
-            foreach(var entry in saved.OrderBy(x=>NumericKey(x.Key)).ThenBy(x=>x.Key,System.StringComparer.OrdinalIgnoreCase).ToList())
-                DrawPresetRow(ui,entry.Key,entry.Value,Enabled);
+            ui.Section(I18n.T("Names.PerOutfit"));
+            ui.BeginCard();
+            var rows=saved.OrderBy(x=>NumericKey(x.Key)).ThenBy(x=>x.Key,System.StringComparer.OrdinalIgnoreCase).ToList();
+            ui.Label(I18n.T(rows.Count==0?"Names.None":"Names.How"),Theme.Text,9);
+            int pages=Mathf.Max(1,(rows.Count+RowsPerPage-1)/RowsPerPage);
+            _page=Mathf.Clamp(_page,0,pages-1);
+            foreach(var entry in rows.Skip(_page*RowsPerPage).Take(RowsPerPage))DrawPresetRow(ui,entry.Key,entry.Value);
+            if(Event.current.type==EventType.Layout)_shownPages=pages;
+            if(_shownPages>1)_page=ui.PlaylistPager(Mathf.Min(_page,pages-1),pages);
+            ui.EndCard();
         }
         int NumericKey(string outfit)
         {
@@ -250,18 +282,23 @@ namespace UltimateMenu
             return int.TryParse(digits, out int n) ? n : int.MaxValue;
         }
 
-        void DrawPresetRow(MenuUI ui,string outfit,string presetName,bool enabled)
+        void DrawPresetRow(MenuUI ui,string outfit,string presetName)
         {
-            ui.BeginCard();
-            ui.Label(outfit,Theme.Text,11,true);
+            bool worn=outfit==currentOutfit;
             GUILayout.BeginHorizontal();
-            string edited=CleanName(ui.TextField(presetName));
-            bool remove=ui.SmallBtn(I18n.T("Spawner.Delete"),ui.TB3,Theme.Text);
+            // Outfit on the left (in color when worn), its name in the middle, delete on the right.
+            var style=UI.Sty(worn?Theme.Accent:Theme.Text,10,true,TextAnchor.MiddleLeft);style.wordWrap=false;style.richText=false;style.clipping=TextClipping.Clip;
+            GUI.Label(GUILayoutUtility.GetRect(96f*UI.Scale,32f*UI.Scale,GUILayout.ExpandWidth(false)),outfit,style);
+            GUILayout.Space(8f*UI.Scale);
+            // Keep the text as typed (with its spaces) while it still means the saved name or waits to be saved.
+            string shown=_drafts.TryGetValue(outfit,out string draft)&&(_draftAt>=0||CleanName(draft)==presetName)?draft:presetName;
+            string edited=ui.TextField(shown);
+            if(edited.Length>64)edited=edited.Substring(0,64);
+            GUILayout.Space(8f*UI.Scale);
+            bool remove=ui.TrashBtn();
             GUILayout.EndHorizontal();
-            if(remove){saved.Remove(outfit);Save();}
-            else if(edited!=presetName)
-            {saved[outfit]=edited;Save();if(enabled&&outfit==currentOutfit)ApplyPreset(edited);}
-            ui.EndCard();
+            if(remove)ui.Later(()=>{saved.Remove(outfit);_drafts.Remove(outfit);Save();});
+            else if(edited!=shown){_drafts[outfit]=edited;_draftAt=Time.unscaledTime+.8f;}
         }
         static System.Runtime.Serialization.Json.DataContractJsonSerializer Serializer()=>
             new System.Runtime.Serialization.Json.DataContractJsonSerializer(typeof(Dictionary<string,string>),
@@ -295,6 +332,7 @@ namespace UltimateMenu
 {
     using System.Text;
 
+    // Checks and cleans a name before it is used.
     internal static class NameContent
     {
         // Strip formatting before limiting visible characters; never save half a rich-text tag.

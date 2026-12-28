@@ -33,12 +33,13 @@ namespace UltimateMenu
             if (statusTimer > 0f) statusTimer -= Time.deltaTime;
             if (!_connecting) return;
 
-            if (!string.IsNullOrEmpty(currentRoomCode) && currentRoomCode != I18n.T("Rooms.Menu") && currentRoomCode != "Menu") { _connecting = false; _retryCount = 0; }
+            // Only the requested room counts: the room we are leaving is still there for a moment.
+            if (string.Equals(currentRoomCode, _retryCode, StringComparison.OrdinalIgnoreCase)) { _connecting = false; _retryCount = 0; statusTimer = 0f; }
             else if ((_connectingTimeout -= Time.deltaTime) <= 0f)
             {
                 _connecting = false;
                 if (_retryCount < MaxRetries) { _retryCount++; JoinRoom(_retryCode, true); }
-                else SetStatus("Echec apres " + MaxRetries + " tentatives");
+                else SetStatus(I18n.T("Rooms.Failed"));
             }
         }
 
@@ -47,11 +48,11 @@ namespace UltimateMenu
             var go = GameObject.Find("Networking Scripts/Photon Manager");
             if (go != null) foreach (var c in go.GetComponents<Component>()) if (c.GetType().Name == "PhotonNetworkController") { _controller = c; _controllerType = c.GetType(); break; }
             if (_controller == null) foreach (var mb in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None)) if (mb.GetType().Name == "PhotonNetworkController") { _controller = mb; _controllerType = mb.GetType(); break; }
-            if (_controllerType == null) { SetStatus("PhotonNetworkController introuvable"); return; }
+            if (_controllerType == null) { Log.Info("Rooms: PhotonNetworkController not found"); return; }
             foreach (var m in _controllerType.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)) if (m.Name == "AttemptToAutoJoinSpecificRoom") { _joinMethod = m; break; }
             if (_joinMethod != null) { var prms = _joinMethod.GetParameters(); if (prms.Length >= 2 && prms[1].ParameterType.IsEnum) _joinTypeVal = Enum.GetValues(prms[1].ParameterType).GetValue(0); }
             foreach (var asm in AppDomain.CurrentDomain.GetAssemblies()) { Type[] types; try { types = asm.GetTypes(); } catch (ReflectionTypeLoadException e) { types = e.Types.Where(t => t != null).ToArray(); } catch { continue; } foreach (var t in types) if (t.Name == "PhotonNetwork") { _photonType = t; break; } if (_photonType != null) break; }
-            SetStatus(_joinMethod != null ? "Photon OK" : "AttemptToAutoJoinSpecificRoom introuvable");
+            if (_joinMethod == null) Log.Info("Rooms: AttemptToAutoJoinSpecificRoom not found");
         }
 
         string GetCurrentRoom()
@@ -69,7 +70,7 @@ namespace UltimateMenu
 
         void JoinRoom(string code, bool isRetry = false)
         {
-            if (string.IsNullOrEmpty(code) || _joinMethod == null || _controller == null) { SetStatus("Non initialise"); return; }
+            if (string.IsNullOrEmpty(code) || _joinMethod == null || _controller == null) { SetStatus(I18n.T("Rooms.NotReady")); return; }
             code = code.Trim().ToUpper();
             if (!isRetry) { _retryCount = 0; _retryCode = code; }
             try
@@ -79,20 +80,25 @@ namespace UltimateMenu
                 if (args.Length >= 2) args[1] = _joinTypeVal;
                 _joinMethod.Invoke(_controller, args);
                 _connecting = true; _connectingTimeout = 8f;
-                SetStatus("Connexion a " + code + (isRetry ? " (" + (_retryCount + 1) + "/" + MaxRetries + ")..." : "..."));
+                SetStatus(I18n.T("Rooms.Joining") + " " + code); statusTimer = 9f;
             }
-            catch (Exception e) { SetStatus("Erreur : " + e.Message); }
+            catch (Exception e) { Fail(e); }
         }
 
         void LeaveRoom()
         {
+            _connecting = false;
+            // The game's own way out: it also puts its lists and scores back in order.
+            var network = NetworkSystem.Instance;
+            if (network != null) { try { _ = network.ReturnToSinglePlayer(); SetStatus(I18n.T("Rooms.Leaving")); } catch (Exception e) { Fail(e); } return; }
             if (_photonType == null) return;
             try { foreach (var m in _photonType.GetMethods(BindingFlags.Public | BindingFlags.Static)) if (m.Name == "LeaveRoom") { m.Invoke(null, new object[m.GetParameters().Length]); SetStatus(I18n.T("Rooms.Leaving")); return; } }
-            catch (Exception e) { SetStatus("Erreur : " + e.Message); }
+            catch (Exception e) { Fail(e); }
         }
 
         // Combines the optional room prefix with a random four-digit suffix.
         string GenerateRoomCode() => (string.IsNullOrEmpty(inputCode) ? "" : inputCode.Trim().ToUpper()) + UnityEngine.Random.Range(1000, 9999);
+        void Fail(Exception e) { Log.Err("Rooms", e); SetStatus(I18n.T("Rooms.Failed")); }
         void SetStatus(string msg) { statusMsg = msg; statusTimer = 4f; }
 
         void LoadFavorites()
@@ -107,7 +113,8 @@ namespace UltimateMenu
         void AddFavorite(string code) { code = code.Trim().ToUpper(); if (!string.IsNullOrEmpty(code) && !favoriteRooms.Contains(code)) { favoriteRooms.Add(code); SaveFavorites(); } }
         void RemoveFavorite(string code) { if (favoriteRooms.Remove(code)) SaveFavorites(); }
 
-        System.Action? _deferred; bool _snapReady, _snapInRoom, _snapShowStatus; string[] _snapFavs = new string[0];
+        System.Action? _deferred; bool _snapReady, _snapInRoom, _snapShowStatus, _snapKept; string[] _snapFavs = new string[0];
+        const int FavsPerPage = 6; int _favPage, _snapPlayers, _snapMax;
         void BeginSnapshot()
         {
             if (_snapReady && !(Event.current != null && Event.current.type == EventType.Layout)) return;
@@ -115,42 +122,59 @@ namespace UltimateMenu
             _snapInRoom = !string.IsNullOrEmpty(currentRoomCode) && currentRoomCode != I18n.T("Rooms.Menu") && currentRoomCode != "Menu";
             _snapShowStatus = statusTimer > 0 && !string.IsNullOrEmpty(statusMsg);
             _snapFavs = favoriteRooms.ToArray();
+            _snapKept = _snapInRoom && favoriteRooms.Contains(currentRoomCode.Trim().ToUpper());
+            var room = _snapInRoom ? Photon.Pun.PhotonNetwork.CurrentRoom : null;
+            _snapPlayers = room != null ? room.PlayerCount : 0; _snapMax = room != null ? room.MaxPlayers : 0;
+            _favPage = Mathf.Clamp(_favPage, 0, Mathf.Max(0, (_snapFavs.Length - 1) / FavsPerPage));
             _snapReady = true;
         }
         void DrawPage(MenuUI ui) { BeginSnapshot(); DrawPageBody(ui); }
         void DrawPageBody(MenuUI ui)
         {
             bool inRoom=_snapInRoom;
+            // 1) where you are
             ui.BeginCard();
-            ui.InfoRow(I18n.T("Rooms.Title"),inRoom?currentRoomCode:I18n.T("Rooms.Menu"));
-            if(_snapShowStatus)ui.Label(statusMsg,Theme.Dim,9);
+            ui.Label(I18n.T(inRoom?"Rooms.Here":"Rooms.Alone"),Theme.Dim,10);
             if(inRoom)
             {
+                ui.Label(currentRoomCode,Theme.Text,22,true);
+                if(_snapMax>0)ui.Label(string.Format(I18n.T("Rooms.Players"),_snapPlayers,_snapMax),Theme.Accent,10,true);
                 GUILayout.BeginHorizontal();
-                if(ui.Btn(I18n.T("Rooms.Leave"),ui.TB3,Theme.Text)&&Enabled)_deferred=LeaveRoom;
-                if(ui.Btn(I18n.T("UI.Favorite"),ui.TB3,Theme.Text)){string fc=currentRoomCode;_deferred=()=>AddFavorite(fc);}
+                if(ui.Btn(I18n.T("Rooms.Copy"),ui.TB3,Theme.Text)){string copied=currentRoomCode;_deferred=()=>{GUIUtility.systemCopyBuffer=copied;SetStatus(I18n.T("Rooms.Copied"));};}
+                if(!_snapKept)
+                {
+                    GUILayout.Space(8f*UI.Scale);
+                    if(ui.Btn(I18n.T("Rooms.Keep"),ui.TB3,Theme.Text)){string kept=currentRoomCode;_deferred=()=>AddFavorite(kept);}
+                }
                 GUILayout.EndHorizontal();
+                if(ui.Btn(I18n.T("Rooms.Leave"),ui.TR,Color.white)&&Enabled)_deferred=LeaveRoom;
             }
+            if(_snapShowStatus)ui.Label(statusMsg,Theme.Text,10,true);
             ui.EndCard();
+            // 2) go to a room
+            ui.Section(I18n.T("Rooms.Join"));
             ui.BeginCard();
-            ui.Label(I18n.T("Rooms.Join"),Theme.Text,11,true);
-            inputCode=ui.TextField(inputCode).Trim().ToUpperInvariant();
+            inputCode=ui.TextField(inputCode,hint:I18n.T("Rooms.CodeHint")).Trim().ToUpperInvariant();
             if(inputCode.Length>16)inputCode=inputCode.Substring(0,16);
             GUILayout.BeginHorizontal();
-            if(ui.Btn(_connecting?I18n.T("Rooms.Joining"):I18n.T("Rooms.JoinBtn"),ui.TB3,Theme.Text)&&Enabled&&!_connecting){string jc=inputCode;_deferred=()=>JoinRoom(jc);}
+            if(ui.Btn(_connecting?I18n.T("Rooms.Joining"):I18n.T("Rooms.JoinBtn"))&&Enabled&&!_connecting){string jc=inputCode;_deferred=()=>JoinRoom(jc);}
+            GUILayout.Space(8f*UI.Scale);
             if(ui.Btn(I18n.T("Rooms.Random"),ui.TB3,Theme.Text)&&Enabled&&!_connecting){string rc=GenerateRoomCode();_deferred=()=>JoinRoom(rc);}
             GUILayout.EndHorizontal();
             ui.EndCard();
-            ui.Section(I18n.T("Rooms.Favorites")+" · "+_snapFavs.Length);
-            if(_snapFavs.Length==0)ui.Label(I18n.T("Rooms.NoFavorites"),Theme.Dim,9);
-            for(int i=0;i<_snapFavs.Length;i++)
+            // 3) rooms kept
+            ui.Section(I18n.T("Rooms.Favorites"));
+            if(_snapFavs.Length==0){ui.BeginCard();ui.Label(I18n.T("Rooms.FavHint"),Theme.Text,10);ui.EndCard();}
+            int first=_favPage*FavsPerPage;
+            for(int i=first;i<Mathf.Min(first+FavsPerPage,_snapFavs.Length);i++)
             {
                 string code=_snapFavs[i];
                 bool join=ui.FavoriteRow(code,out bool remove);
                 if(join&&Enabled&&!_connecting)_deferred=()=>JoinRoom(code);
                 if(remove)_deferred=()=>RemoveFavorite(code);
-                ui.Space(4);
             }
+            int pages=(_snapFavs.Length+FavsPerPage-1)/FavsPerPage;
+            if(pages>1){int next=ui.PlaylistPager(_favPage,pages);if(next!=_favPage)_deferred=()=>_favPage=next;}
         }
     }
 }

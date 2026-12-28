@@ -126,27 +126,7 @@ namespace UltimateMenu
             Dim = Color.Lerp(Text, BG2, .3f);
         }
 
-        public static void SetAccent(float h, float s, float v)
-        { Accent = Color.HSVToRGB(h, s, v); Current = ThemePreset.Custom; SaveCustom(); MenuUI.Instance?.RebuildTex(); }
-
         public static bool WhiteText => MenuPrefs.GetInt("MUM_CustomWhiteText", 1) == 1;
-        public static void SetCustom(Color color, bool whiteText)
-        {
-            Current = ThemePreset.Custom;
-            MenuPrefs.SetInt("MUM_SimpleTheme", 0);
-            MenuPrefs.SetInt("MUM_CustomWhiteText", whiteText ? 1 : 0);
-            Accent = color;
-            ApplyCustomPalette(); SaveCustom(); MenuUI.Instance?.RebuildTex();
-        }
-        static void ApplyCustomPalette()
-        {
-            Text = WhiteText ? Color.white : new Color(.06f,.06f,.06f);
-            BG = Accent; BG.a = .65f;
-            BG2 = Accent; BG2.a = .88f;
-            Color opposite = WhiteText ? Color.black : Color.white;
-            BG3 = Color.Lerp(opposite, Accent, .18f); BG3.a = .94f;
-            Dim = Color.Lerp(Text, Accent, .25f);
-        }
 
         public static void SaveCustom()
         {
@@ -195,6 +175,5 @@ namespace UltimateMenu
             return ColorUtility.TryParseHtmlString("#" + hex, out Color c) ? c : fallback;
         }
     }
-
 
 }

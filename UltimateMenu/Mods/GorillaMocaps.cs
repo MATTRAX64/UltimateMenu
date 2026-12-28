@@ -14,26 +14,32 @@ namespace UltimateMenu
     using UltimateMenu;
     using PhotonPlayer = Photon.Realtime.Player;
 
+    // After everything else in the frame, so players and camera are read at their final place.
+    [DefaultExecutionOrder(20000)]
     internal class GorillaMocaps : MonoBehaviour
     {
         public static GorillaMocaps Instance { get; private set; }
         public bool Enabled => MenuUI.Instance != null && MenuUI.Instance.IsModEnabled("Mocap.Title");
         private bool _wasEnabled = true;
         public bool recording;
+        // One rate for the players and the camera: they always share the same frames.
+        internal static readonly int[] Rates = { 24, 30, 60, 72 };
         public float sampleRate = 72f;
         public bool cameraRecording;
         public bool cameraSelected = true;
-        public float cameraSampleRate = 72f;
-        private float _cameraSampleTimer;
         private GameObject? _lckCamera;
-        private float _nextCameraRefresh;
+        private float _nextCameraRefresh,_pageShownUntil;
         private string _camStatus = "Mocap.CamNotFound";
         private static readonly Quaternion CameraRotationOffset = Quaternion.Euler(0f, 180f, 90f);
         public bool originSet;
         private Vector3 _originPos;
         private GameObject? _originMarker;
         private bool _autoOriginDone;
-        private float _recordingStartTime = -1f;
+        // Real time of the take, frame after frame.
+        private double _clockStart = -1, _clockLast, _clockNext;
+        private float _clockAfter;
+        private readonly List<Vector2Int> _lags = new List<Vector2Int>();
+        private bool _takeDone;
         private uint _totalSamples;
         private volatile bool _isSaving;
         float _nextPlayersRefresh;
@@ -51,7 +57,7 @@ namespace UltimateMenu
         private class PlayerEntry
         {
             public PhotonPlayer? photonPlayer; public VRRig? rig; public bool selected;
-            public string displayLabel = ""; public string dataName = ""; public float sampleTimer;
+            public string displayLabel = ""; public string dataName = "";
             public readonly Transform?[] parts = new Transform?[4];
             public float nextPartRefresh;
             public MocapCosmeticSession? models;
@@ -61,17 +67,15 @@ namespace UltimateMenu
         private int _regTries;
 
         void Awake() { Instance = this;
-            sampleRate = Mathf.Clamp(MenuPrefs.GetFloat("MUM_MocapSampleRate", 72f), 1f, 120f);
-            cameraSampleRate = Mathf.Clamp(MenuPrefs.GetFloat("MUM_MocapCameraRate", 72f), 1f, 120f);
-            if(MenuPrefs.GetInt("MUM_MocapDefault72",0)==0)
-            {
-                if(Mathf.Approximately(sampleRate,24f))sampleRate=72f;
-                if(Mathf.Approximately(cameraSampleRate,24f))cameraSampleRate=72f;
-                MenuPrefs.SetFloat("MUM_MocapSampleRate",sampleRate);MenuPrefs.SetFloat("MUM_MocapCameraRate",cameraSampleRate);
-                MenuPrefs.SetInt("MUM_MocapDefault72",1);MenuPrefs.Save();
-            }
+            sampleRate = NearestRate(MenuPrefs.GetFloat("MUM_MocapSampleRate", 72f));
             cameraSelected = MenuPrefs.GetInt("MUM_MocapCameraSelected", 1) == 1;
             CreateDataFolder(); EnsureBlenderAssetExtracted(); }
+        static int NearestRate(float wanted)
+        {
+            int best = Rates[0];
+            foreach (int rate in Rates) if (Mathf.Abs(rate - wanted) <= Mathf.Abs(best - wanted)) best = rate;
+            return best;
+        }
         void Start()
         {
             var playerType = typeof(GorillaTagger).Assembly.GetType("NetPlayer");
@@ -95,9 +99,9 @@ namespace UltimateMenu
         {
             if (!_pageRegistered && _regTries++ % 60 == 0 && _regTries < 600) TryRegister();
             if (_statusTimer > 0f) _statusTimer -= Time.deltaTime;
-            if(cameraSelected&&!cameraRecording&&Time.unscaledTime>=_nextCameraRefresh)
+            if(cameraSelected&&!cameraRecording&&Time.unscaledTime<_pageShownUntil&&Time.unscaledTime>=_nextCameraRefresh) // only its page shows it; a recording looks by itself
             {_nextCameraRefresh=Time.unscaledTime+.5f;RefreshCamera();}
-            UpdateSnapTest();
+            if (_originMarker != null && _originMarker.activeSelf != recording) _originMarker.SetActive(recording);
             bool nowEnabled = Enabled;
             if (nowEnabled == _wasEnabled) return;
             _wasEnabled = nowEnabled;
@@ -105,9 +109,7 @@ namespace UltimateMenu
             {
                 if (recording) StopRecording();
                 if (cameraRecording) StopCameraRecordingInternal();
-                if (_originMarker != null) _originMarker.SetActive(false);
             }
-            else if (_originMarker != null) _originMarker.SetActive(true);
         }
 
         void TryRegister() { if (!_pageRegistered && MenuUI.Instance != null) { MenuUI.Instance.RegisterPage("Mocap.Title", DrawPage, MenuCategory.Mocap); _pageRegistered = true; } }
@@ -160,7 +162,6 @@ namespace UltimateMenu
                     if (rig == null || rig == localRig) continue;
                     _players.Add(new PlayerEntry { photonPlayer = p, rig = rig, selected = oldSelection.TryGetValue(p.NickName, out bool sel) ? sel : false, displayLabel = p.NickName, dataName = p.NickName });
                 }
-            SetStatus(_players.Count + " " + I18n.T("Mocap.PlayersFound"));
         }
 
         void AutoCalibrateOriginOnce()
@@ -179,13 +180,10 @@ namespace UltimateMenu
             _originMarker = BuildOriginGizmo();
             _originMarker.transform.position = _originPos;
             _originMarker.transform.rotation = Quaternion.identity;
-            if (!Enabled) _originMarker.SetActive(false);
+            _originMarker.SetActive(recording);
             originSet = true;
             _autoOriginDone = true;
-            SetStatus(I18n.T("Mocap.OriginSet"));
         }
-
-        void ClearOrigin() { originSet = false; if (_originMarker != null) Destroy(_originMarker); _originMarker = null; SetStatus(I18n.T("Mocap.OriginCleared")); }
 
         GameObject BuildOriginGizmo()
         {
@@ -248,19 +246,21 @@ namespace UltimateMenu
             if (!anySelected && !camReady) { SetStatus(I18n.T("Mocap.SelectPlayerOrCam")); return; }
             if (cameraSelected && !camReady) SetStatus(I18n.T("Mocap.CamNotFound"));
             NewFileGroup(PhotonInRoom() ? PhotonRoomName() : "NoRoomCode");
+            MocapTake.Clear();
             foreach(var player in _players)
             {
-                player.sampleTimer=0f;
                 player.models=player.selected&&player.rig!=null?new MocapCosmeticSession(player.rig,player.displayLabel,_originPos):null;
             }
             recording = true;
             _dataList.Clear();
             _totalSamples=0;
-            _recordingStartTime = Time.time;
+            _lags.Clear(); _takeDone = false;
+            // The clock starts a moment later, once the models are captured: that pause is not part of the take.
+            _clockStart = -1; _clockAfter = Time.realtimeSinceStartup + .25f;
             if (camReady) StartCameraRecordingInternal();
         }
 
-        public void StopRecording() { if(!recording)return; recording=false; cameraRecording=false; foreach(var playerData in _dataList)playerData.models?.Finish(); if(_camData!=null){_dataList.Add(_camData);_camData=null;} SaveAsync(); }
+        public void StopRecording() { if(!recording)return; recording=false; cameraRecording=false; _takeDone=true; foreach(var playerData in _dataList)playerData.models?.Finish(); if(_camData!=null){_dataList.Add(_camData);_camData=null;} foreach(var playerData in _dataList)playerData.lags=_lags.ToArray(); SaveAsync(); }
 
         void RefreshCamera()
         {
@@ -271,41 +271,12 @@ namespace UltimateMenu
             else { _lckCamera = null; _camStatus = "Mocap.CamNotFound"; }
         }
 
-        private Vector3 _snapSavedPos;
-        private Quaternion _snapSavedRot;
-        private bool _snapActive;
-        private float _snapTimer;
-
-        public void SnapCameraToPlayer()
-        {
-            if (!Enabled) return;
-            if (cameraRecording) { SetStatus(I18n.T("Mocap.CantSnapRecording")); return; }
-            if (_lckCamera == null) { SetStatus(I18n.T("Mocap.CamNotFound")); return; }
-            var head = VRRig.LocalRig != null ? VRRig.LocalRig.transform.Find("rig/head") : null;
-            if (head == null) { SetStatus(I18n.T("Mocap.PlayerNotFound")); return; }
-            var camT = _lckCamera.transform;
-            _snapSavedPos = camT.position;
-            _snapSavedRot = camT.rotation;
-            camT.SetPositionAndRotation(head.position, head.rotation);
-            _snapActive = true;
-            _snapTimer = 1.5f;
-            SetStatus(I18n.T("Mocap.CamSnapped"));
-        }
-
-        void UpdateSnapTest()
-        {
-            if (!_snapActive) return;
-            _snapTimer -= Time.deltaTime;
-            if (_snapTimer <= 0f && _lckCamera != null) { _lckCamera.transform.SetPositionAndRotation(_snapSavedPos, _snapSavedRot); _snapActive = false; SetStatus(I18n.T("Mocap.CamRestored")); }
-        }
-
         void StartCameraRecordingInternal()
         {
             if (cameraRecording || _lckCamera == null) return;
             AutoCalibrateOriginOnce();
-            _camData = new GorillaMocapPlayerData("0_Camera", cameraSampleRate, Color.white, 1, Time.time - _recordingStartTimeOrNow());
+            _camData = new GorillaMocapPlayerData("0_Camera", sampleRate, Color.white, 1, 0f);
             _camData.isCamera = true;
-            _cameraSampleTimer = 0f;
             cameraRecording = true;
         }
 
@@ -313,38 +284,48 @@ namespace UltimateMenu
         {
             if (!cameraRecording) return;
             cameraRecording = false;
-            if (_camData != null) SaveSingleFileAsync(_camData);
+            if (_camData != null) { _camData.lags = _lags.ToArray(); SaveSingleFileAsync(_camData); }
             _camData = null;
         }
 
-        float _recordingStartTimeOrNow() => _recordingStartTime >= 0f ? _recordingStartTime : Time.time;
-
-        void FixedUpdate()
+        void LateUpdate()
         {
-            if (!Enabled) return;
-            if (recording) foreach (var p in _players) { if (p.selected && p.rig != null) StorePlayerData(p); }
-            if (cameraRecording) StoreCameraLive();
+            if (!Enabled || (!recording && !cameraRecording)) return;
+            double now = Time.unscaledTimeAsDouble;
+            if (_clockStart < 0 && Time.realtimeSinceStartup < _clockAfter) return;
+            if (_clockStart < 0) { _clockStart = _clockLast = now; _clockNext = 0; }
+            double time = now - _clockStart, gap = now - _clockLast, step = 1.0 / sampleRate;
+            _clockLast = now;
+            NoteLag(time - gap, time, step);
+            // Keep the game frame that is the closest to the wanted time, and write down its real time.
+            if (time + gap * .5 < _clockNext) return;
+            _clockNext += step;
+            if (_clockNext < time) _clockNext = (Math.Floor(time * sampleRate) + 1) * step;
+            if (recording) foreach (var p in _players) if (p.selected && p.rig != null) StorePlayerData(p, (float)time);
+            if (cameraRecording) StoreCameraLive((float)time);
         }
 
-        bool SampleReady(ref float timer, float rate)
+        // The game stood still long enough to lose frames: remember which ones.
+        void NoteLag(double from, double to, double step)
         {
-            timer += Time.deltaTime;
-            if (timer >= 1f / Mathf.Max(rate, 1f)) { timer = 0f; return true; }
-            return false;
+            if (to - from < Math.Max(step * 2.5, .05)) return;
+            int first = (int)Math.Floor(from * sampleRate), last = (int)Math.Ceiling(to * sampleRate);
+            int previous = _lags.Count - 1;
+            if (previous >= 0 && first - _lags[previous].y <= sampleRate * .25f) _lags[previous] = new Vector2Int(_lags[previous].x, last);
+            else if (_lags.Count < 200) _lags.Add(new Vector2Int(first, last));
         }
 
-        void StorePlayerData(PlayerEntry p)
+        void StorePlayerData(PlayerEntry p, float lastSeen)
         {
-            if (p.rig == null || !SampleReady(ref p.sampleTimer, sampleRate)) return;
+            if (!p.rig.gameObject.activeInHierarchy) return;
             string key = (p.photonPlayer != null ? p.photonPlayer.ActorNumber : 0) + "_" + p.dataName;
             int idx = _dataList.FindIndex(d => d.name == key);
-            float lastSeen = Time.time - _recordingStartTime;
             // Reuse the four slots and resolve missing bones at most once per second.
             var parts = p.parts;
             if (Time.unscaledTime >= p.nextPartRefresh)
             {
                 p.nextPartRefresh = Time.unscaledTime + 1f;
-                if (parts[0] == null) parts[0] = p.rig.transform.Find("rig/head");
+                if (parts[0] == null) parts[0] = RigParts.Head(p.rig);
                 if (parts[1] == null) parts[1] = p.rig.transform.Find("rig/hand.L");
                 if (parts[2] == null) parts[2] = p.rig.transform.Find("rig/hand.R");
                 if (parts[3] == null) parts[3] = p.rig.transform.Find("rig/body_pivot/body/body_new");
@@ -361,6 +342,7 @@ namespace UltimateMenu
             if(previous==null||previous.Name!=currentName||previous.Color!=currentColor)
                 appearanceData.appearance.Add(new GorillaMocapAppearance{Sample=appearanceData.objects[0].locations.Count,Name=currentName,Color=currentColor});
             _dataList[idx].lastSeenTime = lastSeen;
+            _dataList[idx].times.Add(lastSeen);
             for (int i = 0; i < parts.Length; i++)
             {
                 if (parts[i] == null) continue;
@@ -380,16 +362,17 @@ namespace UltimateMenu
             _totalSamples++;
         }
 
-        int DetectSkin(VRRig rig) { try { var tex = rig.mainSkin != null && rig.mainSkin.material != null ? rig.mainSkin.material.mainTexture : null; return tex != null && tex.name == "lavasmall" ? 1 : 0; } catch { return 0; } }
+        int DetectSkin(VRRig rig) { try { var skin = rig.mainSkin != null ? rig.mainSkin.sharedMaterial : null; var tex = skin != null ? skin.mainTexture : null; return tex != null && tex.name == "lavasmall" ? 1 : 0; } catch { return 0; } }
         Color GetColor(VRRig rig) { try { return rig.mainSkin.sharedMaterial.color; } catch { return Color.white; } }
 
-        void StoreCameraLive()
+        void StoreCameraLive(float time)
         {
-            if (_camData == null || _snapActive) return;
-            if (_lckCamera == null || !_lckCamera.activeInHierarchy) { cameraRecording = false; SaveSingleFileAsync(_camData); _camData = null; SetStatus(I18n.T("Mocap.CamLost")); return; }
-            if (!SampleReady(ref _cameraSampleTimer, cameraSampleRate)) return;
+            if (_camData == null) return;
+            if (_lckCamera == null || !_lckCamera.activeInHierarchy) { cameraRecording = false; _camData.lags = _lags.ToArray(); SaveSingleFileAsync(_camData); _camData = null; SetStatus(I18n.T("Mocap.CamLost")); return; }
             var camT = _lckCamera.transform;
-            _camData.lastSeenTime = Time.time - _recordingStartTimeOrNow();
+            if (_camData.times.Count == 0) _camData.startTime = time;
+            _camData.lastSeenTime = time;
+            _camData.times.Add(time);
             _camData.objects[0].locations.Add(ApplyOrigin(camT.position));
             _camData.objects[0].rotations.Add(RelativeToOrigin(camT.rotation) * CameraRotationOffset);
         }
@@ -452,9 +435,9 @@ namespace UltimateMenu
             }
             catch (Exception e) { Debug.LogError("[GorillaMocap] Save: " + e); }
             _lastExportedFiles = files;
-            _recordingStartTime = -1f;
             _totalSamples = 0;
             _dataList.Clear();
+            MocapTake.Clear();
             _isSaving=false;
             SetStatus(files.Count + " " + I18n.T("Mocap.FilesExported"));
         }
@@ -481,7 +464,7 @@ namespace UltimateMenu
         void WritePlayerFile(string path, GorillaMocapPlayerData data)
         {
             var sb = new StringBuilder();
-            sb.Append('#').Append("2.1.8").Append('$').Append(data.framerate).Append('$').Append(data.name).Append('$').Append(data.color.ToString()).Append('$').Append(data.startTime).Append('$').Append(data.lastSeenTime).Append('$').Append(data.isCamera ? "camera" : "player").Append('\n');
+            sb.Append('#').Append("2.1.9").Append('$').Append(data.framerate).Append('$').Append(data.name).Append('$').Append(data.color.ToString()).Append('$').Append(data.startTime).Append('$').Append(data.lastSeenTime).Append('$').Append(data.isCamera ? "camera" : "player").Append('\n');
             sb.Append('#').Append("room=").Append(PhotonInRoom() ? PhotonRoomName() : "Hors ligne").Append('$').Append("date=").Append(DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss")).Append('$').Append("origin=").Append(originSet ? "1" : "0").Append('\n');
             foreach(var appearance in data.appearance)
             {
@@ -491,6 +474,11 @@ namespace UltimateMenu
                     sb.Append('$').Append(component.ToString("R",System.Globalization.CultureInfo.InvariantCulture));
                 sb.Append('\n');
             }
+            // The real place of every sample on the timeline, in frames, then the frames lost to lag.
+            sb.Append("#frames$");
+            for (int i = 0; i < data.times.Count; i++) { if (i > 0) sb.Append(','); sb.Append((data.times[i] * data.framerate).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)); }
+            sb.Append('\n');
+            foreach (var lag in data.lags) sb.Append("#lag$").Append(lag.x).Append('$').Append(lag.y).Append('\n');
             File.WriteAllText(path, sb.ToString());
             data.models?.Write(Path.GetDirectoryName(path));
             if (data.objects.Count == 0 || data.objects[0].locations.Count == 0) return;
@@ -502,9 +490,9 @@ namespace UltimateMenu
                 for (int o = 0; o < data.objects.Count; o++)
                 {
                     if (o > 0) lineBuilder.Append('$');
-                    lineBuilder.Append(data.objects[o].locations[j].ToString("F3")).Append('~').Append(data.objects[o].rotations[j].ToString("F3"));
+                    lineBuilder.Append(data.objects[o].locations[j].ToString("F4")).Append('~').Append(data.objects[o].rotations[j].ToString("F5"));
                 }
-                if (!data.isCamera && data.fingers[0].values.Count > 0) foreach (var f in data.fingers) lineBuilder.Append('$').Append(f.values[j].ToString("F1"));
+                if (!data.isCamera && data.fingers[0].values.Count > 0) foreach (var f in data.fingers) lineBuilder.Append('$').Append(f.values[j].ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
                 if (!data.isCamera && data.skinIndex.values.Count > j) lineBuilder.Append('$').Append(data.skinIndex.values[j].ToString("F0"));
                 fileSb.Append(lineBuilder).Append('\n');
             }
@@ -513,72 +501,81 @@ namespace UltimateMenu
 
         void SetStatus(string msg) { _statusMsg = msg; _statusTimer = 5f; }
 
-        bool _advancedOpen;
-        bool _sReady,_sRec,_sSaving,_sStatus,_sCam,_sLck,_sOrigin,_sBlender; PlayerEntry[] _sPlayers=new PlayerEntry[0]; string[] _sFiles=new string[0];
+        bool _sReady,_sRec,_sSaving,_sStatus,_sCam,_sBlender,_sDone; int _sLags;
+        PlayerEntry[] _sPlayers=new PlayerEntry[0]; string[] _sFiles=new string[0];
+        const int ShownLags=5;
         void SnapshotPage()
         {
             if(_sReady&&!(Event.current!=null&&Event.current.type==EventType.Layout))return;
             if(!recording&&!_isSaving&&Time.unscaledTime>=_nextPlayersRefresh){_nextPlayersRefresh=Time.unscaledTime+2f;RefreshPlayers();}
             _sRec=recording;_sSaving=_isSaving;_sStatus=_statusTimer>0&&!string.IsNullOrEmpty(_statusMsg);
-            _sCam=cameraSelected;_sLck=_lckCamera!=null;_sOrigin=originSet;
+            _sCam=cameraSelected;_sLags=_lags.Count;_sDone=_takeDone;
             _sBlender=File.Exists(Path.Combine(_mocapFolder,BLENDER_ASSET_FILENAME));
             _sPlayers=_players.ToArray();_sFiles=_lastExportedFiles.ToArray();_sReady=true;
         }
-        void DrawPage(MenuUI ui){SnapshotPage();DrawPageBody(ui);}
+        void DrawPage(MenuUI ui){_pageShownUntil=Time.unscaledTime+1f;SnapshotPage();DrawPageBody(ui);}
         void DrawPageBody(MenuUI ui)
         {
-            ui.DrawExplorerButton("GorillaMocap");
-            if(!recording&&!_isSaving&&Time.unscaledTime>=_nextPlayersRefresh){_nextPlayersRefresh=Time.unscaledTime+2f;RefreshPlayers();}
+            // 1) record
             ui.BeginCard();
             ui.StatusPill(recording?I18n.T("Mocap.Recording"):I18n.T("Mocap.Stopped"),recording);
-            if(_sRec)ui.Label(FormatTime(Time.time-_recordingStartTime)+" · "+_totalSamples+" "+I18n.T("Mocap.Samples"),Theme.Text,10,true);
-            if(ui.Btn(recording?I18n.T("Mocap.StopSave"):I18n.T("Mocap.StartRecord"),ui.TB3,Theme.Text)&&Enabled)
+            if(_sRec)ui.Label(FormatTime((float)Math.Max(0,_clockLast-Math.Max(0,_clockStart)))+" · "+Mathf.RoundToInt((float)(Math.Max(0,_clockLast-Math.Max(0,_clockStart))*sampleRate))+" "+I18n.T("Mocap.Frames"),Theme.Text,10,true);
+            if(ui.Btn(recording?I18n.T("Mocap.StopSave"):I18n.T("Mocap.StartRecord"),recording?ui.TR:ui.TA,Theme.Text)&&Enabled)
             {if(recording)StopRecording();else StartRecording();}
-            if(_sSaving)ui.Label(I18n.T("Mocap.Saving"),Theme.Dim,9);
-            if(_sStatus)ui.Label(_statusMsg,Theme.Dim,9);
+            if(_sSaving)ui.Label(I18n.T("Mocap.Saving"),Theme.Text,9);
+            if(_sStatus)ui.Label(_statusMsg,Theme.Text,9);
+            if(_sLags>0)
+            {
+                // The latest ones; the full list goes in the file and on Blender's timeline.
+                for(int i=Mathf.Max(0,_sLags-ShownLags);i<_sLags;i++)
+                    ui.Label(i<_lags.Count?string.Format(I18n.T("Mocap.LagFrames"),_lags[i].x,_lags[i].y):"",Theme.Red,9);
+                if(_sLags>ShownLags)ui.Label(string.Format(I18n.T("Mocap.LagMore"),_sLags-ShownLags),Theme.Red,9);
+            }
+            else if(_sDone)ui.Label(I18n.T("Mocap.NoLag"),Theme.Green,9);
             ui.EndCard();
+
+            // 2) who
             ui.Section(I18n.T("Mocap.ToRecord"));
-            if(ui.Btn(I18n.T("Mocap.CheckPlayers"),ui.TB3,Theme.Text)&&Enabled)RefreshPlayers();
             foreach(var player in _sPlayers)
             {
                 string label=player.displayLabel.Length>64?player.displayLabel.Substring(0,64):player.displayLabel;
                 bool selected=ui.SelectionRow(label,player.selected);
-                if(!_isSaving)player.selected=selected;
+                if(!recording&&!_isSaving)player.selected=selected;
             }
             bool camera=ui.SelectionRow(I18n.T("Mocap.SpectatorCam"),cameraSelected);
             if(!recording&&!_isSaving&&cameraSelected!=camera){cameraSelected=camera;MenuPrefs.SetInt("MUM_MocapCameraSelected",camera?1:0);}
-            if(_sCam)
-            {
-                ui.Label(I18n.T("Mocap.SpectatorCam")+" · "+I18n.T(_camStatus),Theme.Dim,9);
-                if(ui.Btn(I18n.T("Mocap.RefreshCam"),ui.TB3,Theme.Text)&&Enabled)RefreshCamera();
-            }
-            ui.ExpandableSection(I18n.T("VR.Advanced"),"",ref _advancedOpen,()=>
-            {
-                float rate=ui.Slider(I18n.T("Mocap.PlayerFPS"),sampleRate,1f,120f,"0");
-                if(rate!=sampleRate){sampleRate=rate;MenuPrefs.SetFloat("MUM_MocapSampleRate",rate);}
-                if(_sCam)
-                {
-                    float cameraRate=ui.Slider(I18n.T("Mocap.CamFPS"),cameraSampleRate,1f,120f,"0");
-                    if(cameraRate!=cameraSampleRate){cameraSampleRate=cameraRate;MenuPrefs.SetFloat("MUM_MocapCameraRate",cameraRate);}
-                    if(_sLck&&ui.Btn(I18n.T("Mocap.AlignToMe"),ui.TB3,Theme.Text)&&Enabled)SnapCameraToPlayer();
-                }
-                ui.Label(I18n.T("Mocap.OriginAuto"),Theme.Dim,9);
-                if(_sOrigin&&ui.Btn(I18n.T("Mocap.ClearOrigin"),ui.TB3,Theme.Text)&&Enabled)ClearOrigin();
-                if(_sBlender)
-                    ui.Label(I18n.T("Mocap.BlenderAssetHint"),Theme.Dim,9);
-            });
+            if(_sCam)ui.Label(I18n.T(_camStatus=="Mocap.CamFound"?_camStatus:"Mocap.CamHint"),_camStatus=="Mocap.CamFound"?Theme.Green:Theme.Text,9);
+
+            // 3) one rate for everything
+            ui.Section(I18n.T("Mocap.FPS"));
+            ui.BeginCard();
+            var names=new string[Rates.Length];int current=0;
+            for(int i=0;i<Rates.Length;i++){names[i]=Rates[i].ToString();if(Rates[i]==(int)sampleRate)current=i;}
+            int chosen=ui.ModePicker(names,current,Rates.Length);
+            if(chosen!=current&&!recording&&!_isSaving){sampleRate=Rates[chosen];MenuPrefs.SetFloat("MUM_MocapSampleRate",sampleRate);}
+            ui.Label(I18n.T("Mocap.FPSHint"),Theme.Text,9);
+            ui.EndCard();
+
+            // 4) the files
             if(_sFiles.Length>0)
             {
                 ui.Section(I18n.T("Mocap.LastExported"));
                 ui.BeginCard();
-                foreach(var file in _sFiles)ui.Label(Path.GetFileName(file),Theme.Text,9);
+                foreach(var file in _sFiles)ui.Label(Path.GetFileName(Path.GetDirectoryName(file)),Theme.Text,9);
                 ui.EndCard();
             }
+            ui.DrawExplorerButton("GorillaMocap");
+            if(_sBlender)ui.Label(I18n.T("Mocap.BlenderTool"),Theme.Dim,9);
         }
         string FormatTime(float t) => (int)(t / 60f) + ":" + ((int)(t % 60f)).ToString("00");
-        void OnDestroy() { if (_originMarker != null) Destroy(_originMarker); }
+        void OnDestroy()
+        {
+            if (_originMarker != null) Destroy(_originMarker);
+            if (_isSaving) UnityEngine.Rendering.AsyncGPUReadback.WaitAllRequests(); // the save waits for these pictures
+        }
     }
 
+    // What is written in a recording.
     internal class GorillaMocapObject { public List<Vector3> locations = new List<Vector3>(); public List<Quaternion> rotations = new List<Quaternion>(); }
     internal class GorillaMocapFloat { public List<float> values = new List<float>(); }
 
@@ -592,6 +589,8 @@ namespace UltimateMenu
         public float framerate;
         public Color color;
         public float startTime, lastSeenTime;
+        public readonly List<float> times = new List<float>();
+        public Vector2Int[] lags = Array.Empty<Vector2Int>();
         public bool isCamera;
         public List<GorillaMocapObject> objects = new List<GorillaMocapObject>();
         public List<GorillaMocapFloat> fingers = new List<GorillaMocapFloat>();
@@ -639,7 +638,12 @@ namespace UltimateMenu
         readonly Vector3 _origin;
         readonly Timeline _timeline=new Timeline();
         readonly List<MocapModelExport> _snapshots=new List<MocapModelExport>();
-        readonly Dictionary<string,int> _known=new Dictionary<string,int>();
+        readonly List<HashSet<string>> _known=new List<HashSet<string>>();
+        readonly List<Transform[]> _nodes=new List<Transform[]>();
+        readonly List<Renderer[]> _renderers=new List<Renderer[]>();
+        readonly List<Material[][]> _materials=new List<Material[][]>();
+        static readonly int[] UvProperties={Shader.PropertyToID("_BaseMap_ST"),Shader.PropertyToID("_MouthMap_ST")};
+        const float CheckEvery=.5f;
         readonly MemoryStream _bytes=new MemoryStream();
         readonly BinaryWriter _writer;
         readonly GZipStream _zip;
@@ -651,17 +655,19 @@ namespace UltimateMenu
         internal MocapCosmeticSession(VRRig rig,string player,Vector3 origin)
         {
             _rig=rig;_player=player;_origin=origin;
-            _zip=new GZipStream(_bytes,CompressionMode.Compress,true);_writer=new BinaryWriter(_zip,Encoding.UTF8,true);
+            _zip=new GZipStream(_bytes,CompressionMode.Compress,true);_writer=new BinaryWriter(new BufferedStream(_zip,1<<16),Encoding.UTF8,false);
             _writer.Write(Magic); // UMC2, little endian: adds per-renderer blend shape weights
             SelectState();
+            _nextCheck=Time.unscaledTime+CheckEvery*(1f+UnityEngine.Random.value); // not all players on the same frame
         }
-        string Signature()
+        HashSet<string> Signature()
         {
+            var parts=new HashSet<string>();
             var text=new StringBuilder();
             foreach(var renderer in MocapModelExport.Renderers(_rig))
             {
                 if(renderer==_rig.mainSkin||!renderer.enabled||!renderer.gameObject.activeInHierarchy||!(renderer is MeshRenderer||renderer is SkinnedMeshRenderer)||renderer.GetComponentInParent<TMPro.TMP_Text>()!=null)continue;
-                text.Append(renderer.GetInstanceID()).Append(':');
+                text.Clear();text.Append(renderer.GetInstanceID()).Append(':');
                 Mesh mesh=renderer is SkinnedMeshRenderer skin?skin.sharedMesh:renderer.GetComponent<MeshFilter>()?.sharedMesh;
                 text.Append(mesh!=null?mesh.GetInstanceID():0).Append(':');
                 foreach(var material in renderer.sharedMaterials)
@@ -672,45 +678,52 @@ namespace UltimateMenu
                         if(material.HasProperty(property)){var image=material.GetTexture(property);text.Append(image!=null?image.GetInstanceID():0).Append(',');}
                     if(material.HasProperty("_BaseMap_AtlasSlice"))text.Append(material.GetFloat("_BaseMap_AtlasSlice")).Append(';');
                 }
+                parts.Add(text.ToString());
             }
-            return text.ToString();
+            return parts;
         }
         void SelectState()
         {
-            string signature=Signature();
-            if(_known.TryGetValue(signature,out _state))return;
+            var signature=Signature();
+            // Something hidden is not something new: each sample already says what is visible.
+            if(_known.Count>0&&signature.IsSubsetOf(_known[_state]))return;
+            for(int i=0;i<_known.Count;i++)if(signature.IsSubsetOf(_known[i])){_state=i;return;}
             var snapshot=MocapModelExport.Capture(_rig,_player,_origin);
-            _state=_snapshots.Count;_known[signature]=_state;_snapshots.Add(snapshot);
+            _state=_snapshots.Count;_known.Add(signature);_snapshots.Add(snapshot);
             _timeline.states.Add(new State{manifest="Wardrobe/"+_state.ToString("D3")+"/Models.json",nodes=snapshot.MotionPaths.Where(path=>snapshot.LiveNodes.ContainsKey(path)).ToArray(),itemCount=snapshot.Data.items.Count});
+            _nodes.Add(_timeline.states[_state].nodes.Select(path=>snapshot.LiveNodes[path]).ToArray());
+            _renderers.Add(snapshot.Data.items.Select(item=>snapshot.LiveItems[item.path]).ToArray());
+            _materials.Add(snapshot.Data.items.Select(item=>snapshot.LiveMaterials[item.path]).ToArray());
         }
         internal void Sample(int sample)
         {
             if(_finished!=null)return;
-            if(Time.unscaledTime>=_nextCheck){_nextCheck=Time.unscaledTime+.2f;SelectState();}
+            if(Time.unscaledTime>=_nextCheck){_nextCheck=Time.unscaledTime+CheckEvery;SelectState();}
             var snapshot=_snapshots[_state];var state=_timeline.states[_state];
             _writer.Write(sample);_writer.Write(_state);_writer.Write(state.nodes.Length);
-            foreach(string path in state.nodes)
+            var toOrigin=Matrix4x4.Translate(-_origin);
+            foreach(var node in _nodes[_state])
             {
-                var node=snapshot.LiveNodes[path];
-                var matrix=node!=null?Matrix4x4.Translate(-_origin)*node.localToWorldMatrix:Matrix4x4.identity;
+                var matrix=node!=null?toOrigin*node.localToWorldMatrix:Matrix4x4.identity;
                 WritePose(_writer,matrix);
             }
             _writer.Write(state.itemCount);
-            foreach(var item in snapshot.Data.items)
+            for(int index=0;index<snapshot.Data.items.Count;index++)
             {
-                var renderer=snapshot.LiveItems[item.path];
+                var item=snapshot.Data.items[index];
+                var renderer=_renderers[_state][index];
                 _writer.Write(item.kind=="body"||renderer!=null&&renderer.enabled&&renderer.gameObject.activeInHierarchy);
-                var materials=snapshot.LiveMaterials[item.path];
+                var materials=_materials[_state][index];
                 _writer.Write(item.materials.Length);
                 for(int slot=0;slot<item.materials.Length;slot++)
                 {
                     var material=slot<materials.Length?materials[slot]:null;
                     _block.Clear();
                     if(renderer!=null){renderer.GetPropertyBlock(_block,slot);if(_block.isEmpty)renderer.GetPropertyBlock(_block);}
-                    foreach(string property in new[]{"_BaseMap_ST","_MouthMap_ST"})
+                    foreach(int property in UvProperties)
                     {
                         var value=material!=null&&material.HasProperty(property)?material.GetVector(property):new Vector4(1,1,0,0);
-                        if(_block.HasProperty(Shader.PropertyToID(property)))value=_block.GetVector(property);
+                        if(!_block.isEmpty&&_block.HasProperty(property))value=_block.GetVector(property);
                         _writer.Write(value.x);_writer.Write(value.y);_writer.Write(value.z);_writer.Write(value.w);
                     }
                 }
@@ -757,12 +770,31 @@ namespace UltimateMenu
     using System.IO;
     using System.Linq;
     using System.Text;
+    using System.Threading.Tasks;
     using System.Collections;
     using System.Reflection;
     using UnityEngine;
     using UnityEngine.Rendering;
 
-    // Unity objects are read on the main thread before recording. Saving only writes captured bytes.
+    // Read once per take: the same picture or mesh often comes back for every player and every outfit.
+    internal static class MocapTake
+    {
+        internal static readonly Dictionary<string,Func<byte[]>> Pictures=new Dictionary<string,Func<byte[]>>();
+        static readonly Dictionary<int,MocapModelExport.Geometry> _shapes=new Dictionary<int,MocapModelExport.Geometry>();
+        static readonly Dictionary<int,MocapModelExport.Influence[]> _weights=new Dictionary<int,MocapModelExport.Influence[]>();
+        internal static void Clear(){lock(_shapes){Pictures.Clear();_shapes.Clear();_weights.Clear();}}
+        internal static MocapModelExport.Geometry Shape(Mesh mesh,Func<MocapModelExport.Geometry> read)
+        {lock(_shapes){if(!_shapes.TryGetValue(mesh.GetInstanceID(),out var value))_shapes[mesh.GetInstanceID()]=value=read();return value;}}
+        internal static MocapModelExport.Influence[] Weights(Mesh mesh,Func<MocapModelExport.Influence[]> read)
+        {lock(_shapes){if(!_weights.TryGetValue(mesh.GetInstanceID(),out var value))_weights[mesh.GetInstanceID()]=value=read();return value;}}
+        internal static Func<byte[]> Png(byte[] pixels,int width,int height)
+        {
+            var work=Task.Run(()=>ImageConversion.EncodeArrayToPNG(pixels,UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_SRGB,(uint)width,(uint)height));
+            return ()=>work.Result;
+        }
+    }
+
+    // Unity objects are read on the main thread. Everything slow is left to the save thread.
     internal sealed class MocapModelExport
     {
         [Serializable] internal sealed class Node
@@ -835,7 +867,8 @@ namespace UltimateMenu
             public List<Item> items=new List<Item>();
             public List<string> warnings=new List<string>();
         }
-        readonly Dictionary<string,byte[]> _files=new Dictionary<string,byte[]>();
+        // What each file will hold: worked out by the save thread, never while playing.
+        readonly Dictionary<string,Func<byte[]>> _files=new Dictionary<string,Func<byte[]>>();
         readonly Dictionary<string,string> _textures=new Dictionary<string,string>();
         readonly Manifest _manifest=new Manifest();
         internal readonly Dictionary<string,Transform> LiveNodes=new Dictionary<string,Transform>();
@@ -856,7 +889,7 @@ namespace UltimateMenu
         {
             var result=new float[16];for(int row=0;row<4;row++)for(int col=0;col<4;col++)result[row*4+col]=value[row,col];return result;
         }
-        void Text(string path,string value)=>_files[path]=new UTF8Encoding(false).GetBytes(value);
+        void Text(string path,Func<string> value)=>_files[path]=()=>new UTF8Encoding(false).GetBytes(value());
         internal static string Json(object value)
         {
             var text=new StringBuilder();JsonValue(text,value);return text.ToString();
@@ -904,7 +937,7 @@ namespace UltimateMenu
             export._manifest.captured=DateTimeOffset.Now.ToString("O");export._manifest.origin=origin;
             try { export.Read(rig,origin); }
             catch(Exception error){export.Warning("Capture incomplete: "+error.Message);}
-            export.Text("Models.json",Json(export._manifest));
+            export.Text("Models.json",()=>Json(export._manifest));
             Log.Info("Mocap models: captured "+export._manifest.items.Count+" meshes for "+player+", warnings="+export._manifest.warnings.Count);
             return export;
         }
@@ -982,15 +1015,15 @@ namespace UltimateMenu
                         geometry.bones=skin.bones.Select(b=>PathOf(b,root)).ToArray();
                         try
                         {
-                            var original=ReadGeometry(source);geometry.restVertices=original.vertices;geometry.restNormals=original.normals;
+                            var original=MocapTake.Shape(source,()=>ReadGeometry(source));geometry.restVertices=original.vertices;geometry.restNormals=original.normals;
                             geometry.bindposes=source.bindposes.SelectMany(Matrix).ToArray();
-                            if(source.isReadable)
-                                geometry.weights=source.boneWeights.Select(w=>new Influence{bones=new[]{w.boneIndex0,w.boneIndex1,w.boneIndex2,w.boneIndex3},weights=new[]{w.weight0,w.weight1,w.weight2,w.weight3}}).ToArray();
-                            else geometry.weights=GpuWeights(source);
+                            geometry.weights=MocapTake.Weights(source,()=>source.isReadable?
+                                source.boneWeights.Select(w=>new Influence{bones=new[]{w.boneIndex0,w.boneIndex1,w.boneIndex2,w.boneIndex3},weights=new[]{w.weight0,w.weight1,w.weight2,w.weight3}}).ToArray():
+                                GpuWeights(source));
                         }
                         catch(Exception e){Warning(item.path+": skin weights unavailable; posed mesh saved. "+e.Message);}
                     }
-                    else geometry=ReadGeometry(source);
+                    else geometry=MocapTake.Shape(source,()=>ReadGeometry(source));
                     if(skin!=null && geometry.restVertices.Length==geometry.vertices.Length)
                     {
                         var shapes=new List<Shape>();
@@ -1012,10 +1045,10 @@ namespace UltimateMenu
                         geometry.shapes=shapes.ToArray();item.blendShapes=shapes.Select(shape=>shape.index).ToArray();
                     }
                     item.materials=Materials(renderer,geometry);
-                    string mtl=MakeMtl(item.materials);
-                    Text(directory+"/Materials.mtl",mtl);
-                    Text(item.geometry,Json(geometry));
-                    Text(item.preview,Obj(geometry,renderer.localToWorldMatrix,origin));
+                    var world=renderer.localToWorldMatrix;
+                    Text(directory+"/Materials.mtl",()=>MakeMtl(item.materials));
+                    Text(item.geometry,()=>Json(geometry));
+                    Text(item.preview,()=>Obj(geometry,world,origin));
                     _manifest.items.Add(item);
                     LiveItems[item.path]=renderer;
                     LiveMaterials[item.path]=renderer.sharedMaterials;
@@ -1297,6 +1330,7 @@ namespace UltimateMenu
             string key=image.GetInstanceID()+":"+slice;
             if(_textures.TryGetValue(key,out string relative))return relative;
             relative="Textures/"+_textures.Count.ToString("D3")+"_"+Safe(image.name)+(slice>=0?"_slice"+slice:"")+".png";
+            if(MocapTake.Pictures.TryGetValue(key,out var known)){_files[relative]=known;_textures[key]=relative;return relative;}
             Texture2D copy=null;
             RenderTexture renderCopy=null;
             try
@@ -1315,16 +1349,21 @@ namespace UltimateMenu
                     var descriptor=render.descriptor;descriptor.dimension=TextureDimension.Tex2D;descriptor.volumeDepth=1;descriptor.depthBufferBits=0;descriptor.msaaSamples=1;descriptor.mipCount=1;
                     renderCopy=RenderTexture.GetTemporary(descriptor);Graphics.CopyTexture(render,slice,0,renderCopy,0,0);
                 }
-                _files[relative]=TexturePng(copy!=null?copy:renderCopy!=null?(Texture)renderCopy:image);_textures[key]=relative;return relative;
+                _files[relative]=MocapTake.Pictures[key]=TexturePng(copy!=null?copy:renderCopy!=null?(Texture)renderCopy:image);_textures[key]=relative;return relative;
             }
             finally{if(copy!=null)UnityEngine.Object.Destroy(copy);if(renderCopy!=null)RenderTexture.ReleaseTemporary(renderCopy);}
         }
         AtlasImage[] SaveVolume(Texture3D volume)
         {
-            var request=AsyncGPUReadback.Request(volume,0,TextureFormat.RGBA32);request.WaitForCompletion();
-            if(request.hasError)throw new IOException("GPU volume readback failed");
-            var bytes=request.GetData<byte>().ToArray();int layerSize=checked(volume.width*volume.height*4);
-            if(bytes.Length<layerSize*volume.depth)throw new IOException("Incomplete GPU volume readback");
+            byte[] bytes=null;int layerSize=checked(volume.width*volume.height*4);
+            void ReadVolume()
+            {
+                if(bytes!=null)return;
+                var request=AsyncGPUReadback.Request(volume,0,TextureFormat.RGBA32);request.WaitForCompletion();
+                if(request.hasError)throw new IOException("GPU volume readback failed");
+                bytes=request.GetData<byte>().ToArray();
+                if(bytes.Length<layerSize*volume.depth)throw new IOException("Incomplete GPU volume readback");
+            }
             var result=new List<AtlasImage>();
             for(int slice=0;slice<volume.depth;slice++)
             {
@@ -1332,26 +1371,35 @@ namespace UltimateMenu
                 if(!_textures.TryGetValue(key,out string path))
                 {
                     path="Textures/"+_textures.Count.ToString("D3")+"_"+Safe(volume.name)+"_z"+slice+".png";
-                    var texture=new Texture2D(volume.width,volume.height,TextureFormat.RGBA32,false);
-                    try{var layer=new byte[layerSize];Buffer.BlockCopy(bytes,slice*layerSize,layer,0,layerSize);texture.LoadRawTextureData(layer);texture.Apply();_files[path]=texture.EncodeToPNG();_textures[key]=path;}
-                    finally{UnityEngine.Object.Destroy(texture);}
+                    if(!MocapTake.Pictures.TryGetValue(key,out var picture))
+                    {
+                        ReadVolume();var layer=new byte[layerSize];Buffer.BlockCopy(bytes,slice*layerSize,layer,0,layerSize);
+                        MocapTake.Pictures[key]=picture=MocapTake.Png(layer,volume.width,volume.height);
+                    }
+                    _files[path]=picture;_textures[key]=path;
                 }
                 result.Add(new AtlasImage{index=slice,texture=path});
             }
             return result.ToArray();
         }
-        static byte[] TexturePng(Texture image)
+        // The graphics card hands the picture back a few frames later, the PNG is made on another thread.
+        static Func<byte[]> TexturePng(Texture image)
         {
-            var previous=RenderTexture.active;
-            var target=RenderTexture.GetTemporary(image.width,image.height,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);
-            Texture2D readable=null;
-            try
+            var previous=RenderTexture.active;int width=image.width,height=image.height;
+            var target=RenderTexture.GetTemporary(width,height,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);
+            Graphics.Blit(image,target);RenderTexture.active=previous;
+            var done=new TaskCompletionSource<Func<byte[]>>();
+            AsyncGPUReadback.Request(target,0,TextureFormat.RGBA32,request=>
             {
-                Graphics.Blit(image,target);RenderTexture.active=target;
-                readable=new Texture2D(image.width,image.height,TextureFormat.RGBA32,false);
-                readable.ReadPixels(new Rect(0,0,image.width,image.height),0,0);readable.Apply();return readable.EncodeToPNG();
-            }
-            finally{RenderTexture.active=previous;RenderTexture.ReleaseTemporary(target);if(readable!=null)UnityEngine.Object.Destroy(readable);}
+                try
+                {
+                    if(request.hasError)throw new IOException("GPU picture readback failed");
+                    done.TrySetResult(MocapTake.Png(request.GetData<byte>().ToArray(),width,height));
+                }
+                catch(Exception error){done.TrySetException(error);}
+                finally{RenderTexture.ReleaseTemporary(target);}
+            });
+            return ()=>done.Task.Wait(20000)?done.Task.Result():throw new TimeoutException("GPU picture readback too slow");
         }
         static string MakeMtl(Surface[] surfaces)
         {
@@ -1391,7 +1439,14 @@ namespace UltimateMenu
         internal void Write(string folder)
         {
             Directory.CreateDirectory(Path.Combine(folder,"Cosmetics"));Directory.CreateDirectory(Path.Combine(folder,"Body"));
-            foreach(var file in _files){string path=Path.Combine(folder,file.Key);Directory.CreateDirectory(Path.GetDirectoryName(path));File.WriteAllBytes(path,file.Value);}
+            foreach(var file in _files)
+            {
+                byte[] bytes;
+                // One missing picture must not lose the whole take.
+                try{bytes=file.Value();}
+                catch(Exception error){Log.Info("Mocap models: "+file.Key+": "+error.GetBaseException().Message);continue;}
+                string path=Path.Combine(folder,file.Key);Directory.CreateDirectory(Path.GetDirectoryName(path));File.WriteAllBytes(path,bytes);
+            }
         }
     }
 }
@@ -1404,6 +1459,7 @@ namespace UltimateMenu
     using System.IO;
     using System.Text;
 
+    // Names of the recording files.
     internal static class MocapPaths
     {
         internal static string TakeCode(DateTime time)=>time.ToString("yyyy-MM-dd_HH-mm-ss-fff")+"_"+Guid.NewGuid().ToString("N").Substring(0,8);

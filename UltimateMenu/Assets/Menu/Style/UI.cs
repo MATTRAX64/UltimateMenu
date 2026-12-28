@@ -46,7 +46,7 @@ namespace UltimateMenu
         public static Font FontForFamily(int family,bool bold)
         {
             LoadEmbeddedFonts();family=Mathf.Clamp(family,0,FontFamilies.Length-1);
-            bool single=family==3||family==5||family==6;
+            bool single=SingleWeight(family);
             string name=FontAssets[family]+(bold&&!single?"-SemiBold":"-Regular");
             if(!FontCache.TryGetValue(name,out var font))
             {
@@ -60,8 +60,10 @@ namespace UltimateMenu
             catch(Exception e){Log.Err("UI font fallback",e);}
             return _font!=null?_font:GUI.skin.font;
         }
+        // These fonts come in one weight only: bold text would change nothing.
+        static bool SingleWeight(int family) => family == 3 || family == 5 || family == 6;
+        internal static bool HasBold(int family) => !SingleWeight(family);
         public static Font FontFor(bool bold) => FontForFamily(FontFamily,bold);
-        public static Font BodyFont => FontFor(false);
 
         public static Texture2D MakeTex(Color c)
         {
@@ -91,8 +93,69 @@ namespace UltimateMenu
                 alignment = align,
                 wordWrap = true,
                 font = FontFor(bold || Theme.BoldText),
-                normal = { textColor = c == Theme.Dim ? SecondaryText : c }
+                normal = { textColor = Readable(c) }
             };
+
+        // The same style for every plain label that looks the same. Never change what it returns: use Sty for that.
+        static readonly Dictionary<(int, Color, int, int, TextAnchor), GUIStyle> SharedStyles = new Dictionary<(int, Color, int, int, TextAnchor), GUIStyle>();
+        internal static GUIStyle SharedSty(Color c, float s, bool bold, TextAnchor align)
+        {
+            Font font = FontFor(bold || Theme.BoldText);
+            var key = (GUI.skin.GetInstanceID(), Readable(c), Px(s), font != null ? font.GetInstanceID() : 0, align);
+            if (SharedStyles.TryGetValue(key, out var style)) return style;
+            if (SharedStyles.Count >= 256) SharedStyles.Clear(); // a color being chosen gives many shades
+            return SharedStyles[key] = Sty(c, s, bold, align);
+        }
+
+        // Status colors are too dark as text: pull them toward the text color.
+        static Color Readable(Color c) => c == Theme.Dim ? SecondaryText
+            : c == Theme.Green || c == Theme.Red || c == Theme.Yellow ? Color.Lerp(c, Theme.Text, .35f) : c;
+
+        // One vertical rhythm for the whole menu. Neighboring margins collapse, so gaps never add up.
+        internal static int CardMargin => Mathf.RoundToInt(11f * Scale);
+        internal static int RowMargin => Mathf.RoundToInt(7f * Scale);
+        internal static GUIStyle RowStyle => new GUIStyle(GUIStyle.none) { margin = new RectOffset(0, 0, RowMargin, RowMargin) };
+        internal static GUIStyle PanelStyle => new GUIStyle(GUIStyle.none) { margin = new RectOffset(0, 0, CardMargin, CardMargin) };
+
+        static readonly Texture2D[] Chevrons = new Texture2D[2];
+        static Texture2D Chevron(bool down)
+        {
+            int slot = down ? 1 : 0;
+            if (Chevrons[slot] != null) return Chevrons[slot];
+            const int size = 48;
+            Vector2 a = down ? new Vector2(.12f, .68f) : new Vector2(.32f, .12f);
+            Vector2 b = down ? new Vector2(.5f, .30f) : new Vector2(.70f, .5f);
+            Vector2 c = down ? new Vector2(.88f, .68f) : new Vector2(.32f, .88f);
+            float Distance(Vector2 p, Vector2 from, Vector2 to)
+            {
+                Vector2 line = to - from;
+                return (p - from - line * Mathf.Clamp01(Vector2.Dot(p - from, line) / line.sqrMagnitude)).magnitude;
+            }
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < size; y++) for (int x = 0; x < size; x++)
+            {
+                var p = new Vector2((x + .5f) / size, (y + .5f) / size);
+                float distance = Mathf.Min(Distance(p, a, b), Distance(p, b, c));
+                texture.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01((.075f - distance) * size * .6f)));
+            }
+            texture.Apply(false, true);
+            return Chevrons[slot] = texture;
+        }
+
+        // Closed sections point right, open sections point down.
+        internal static void DrawChevron(Rect rect, float open, Color color)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            Color previous = GUI.color;
+            for (int i = 0; i < 2; i++)
+            {
+                float alpha = i == 0 ? 1f - open : open;
+                if (alpha < .01f) continue;
+                GUI.color = previous * new Color(color.r, color.g, color.b, color.a * alpha);
+                GUI.DrawTexture(rect, Chevron(i == 1), ScaleMode.ScaleToFit);
+            }
+            GUI.color = previous;
+        }
 
         public static GUIStyle BtnS(Texture2D bg, Color tc, float s = 10) =>
             new GUIStyle(GUI.skin.button)
@@ -103,14 +166,6 @@ namespace UltimateMenu
                 normal = { textColor = tc, background = bg },
                 padding = new RectOffset(8, 8, 4, 4),
                 wordWrap = true
-            };
-
-        public static GUIStyle CardS(Color bg) =>
-            new GUIStyle(GUI.skin.box)
-            {
-                normal = { background = MakeTex(bg) },
-                padding = new RectOffset(8, 8, 6, 6),
-                margin = new RectOffset(0, 0, 1, 1)
             };
 
         private static readonly Dictionary<(int w, int h, int r, int colorHash), Texture2D> _roundedCache
@@ -188,14 +243,6 @@ namespace UltimateMenu
             GUI.color = previous;
         }
 
-        public static void DrawRoundedBorder(Rect r, Color c, int radius = 14, float thickness = 1f)
-        {
-            DrawRounded(r, c, radius);
-            Rect inner = new Rect(r.x + thickness, r.y + thickness, r.width - thickness * 2, r.height - thickness * 2);
-            if (inner.width > 2 && inner.height > 2)
-            { var prev = GUI.color; GUI.color = Color.clear; GUI.color = prev; }
-        }
-
         public static void DrawGlass(Rect rect, Color fill, int radius, bool panel = false)
         {
             if (Event.current.type != EventType.Repaint) return;
@@ -224,7 +271,7 @@ namespace UltimateMenu
                 normal = { background = MakeRoundedTex(bg, 80, 80, radius) },
                 border = new RectOffset(radius, radius, radius, radius),
                 padding = new RectOffset(14, 14, 12, 12),
-                margin = new RectOffset(0, 0, 3, 3)
+                margin = new RectOffset(0, 0, CardMargin, CardMargin)
             };
 
         public static GUIStyle BtnRoundedS(Color bg, Color tc, float s = 10, int radius = 10) =>
@@ -239,20 +286,11 @@ namespace UltimateMenu
                 active = { textColor = tc, background = MakeRoundedTex(bg, 80, 40, radius) },
                 border = new RectOffset(radius, radius, radius, radius),
                 padding = new RectOffset(10, 10, 4, 4),
-                margin = new RectOffset(0, 0, 0, 0),
+                margin = new RectOffset(0, 0, RowMargin, RowMargin),
                 wordWrap = true
             };
 
         private static GUIStyle _emptyScrollStyle;
-        public static GUIStyle EmptyScrollStyle
-        {
-            get
-            {
-                if (_emptyScrollStyle == null)
-                    _emptyScrollStyle = new GUIStyle(GUIStyle.none) { fixedWidth = 0, fixedHeight = 0 };
-                return _emptyScrollStyle;
-            }
-        }
 
         public static void ClearRoundedCache()
         {
@@ -261,6 +299,5 @@ namespace UltimateMenu
             _roundedShapes.Clear();
         }
     }
-
 
 }

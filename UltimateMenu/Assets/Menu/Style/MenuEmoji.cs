@@ -8,12 +8,19 @@ using UnityEngine;
 
 namespace UltimateMenu
 {
+    // Finds the emojis in a text and keeps their pictures.
     static class MenuEmoji
     {
         // Treat joined emoji, modifiers, regional flags and keycaps as complete glyph runs.
         const string Regional = @"\uD83C[\uDDE6-\uDDFF]";
         const string Glyph = @"(?:\u00A9\uFE0F|\u00AE\uFE0F|[\u203C-\u3299]\uFE0F|[\u231A-\u231B\u23E9-\u23EC\u23F0\u23F3\u25FD\u25FE\u2600-\u27BF]|\uD83C[\uDC04\uDCCF\uDD70-\uDDFF\uDF00-\uDFFA]|\uD83D[\uDC00-\uDEFF]|\uD83E[\uDD00-\uDEFF])\uFE0F?(?:\uD83C[\uDFFB-\uDFFF])?";
         internal static readonly Regex Sequences = new Regex(Regional + Regional + @"|[#*0-9]\uFE0F?\u20E3|" + Glyph + @"(?:\u200D" + Glyph + @")*(?:\uDB40[\uDC20-\uDC7E])+\uDB40\uDC7F|" + Glyph + @"(?:\u200D" + Glyph + ")*");
+        // Every emoji holds one of these characters: plain text skips the slow search.
+        internal static bool MayContain(string text)
+        {
+            foreach (char c in text) if (c >= '\u203C' || c == '\u00A9' || c == '\u00AE') return true;
+            return false;
+        }
         static readonly Dictionary<string, Texture2D?> Cache = new Dictionary<string, Texture2D?>();
 
         internal static Texture2D? Get(string emoji)
@@ -46,6 +53,7 @@ namespace UltimateMenu
         }
     }
 
+    // Asks Windows for the picture of an emoji.
     static class WindowsEmoji
     {
         internal const int Size = 80;

@@ -40,7 +40,7 @@ namespace UltimateMenu
                 if (Features == null || !(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset)) return;
                 if (!camera.TryGetComponent<UniversalAdditionalCameraData>(out var data)) return;
                 var list = Features.GetValue(data.scriptableRenderer) as List<ScriptableRendererFeature>;
-                if (list == null || !Lists.Add(list)) return;
+                if (!LoadBlur() || list == null || !Lists.Add(list)) return;
                 if (_feature == null) _feature = ScriptableObject.CreateInstance<GlassCaptureFeature>();
                 list.Add(_feature);
             }
@@ -48,7 +48,9 @@ namespace UltimateMenu
         }
         static bool Eligible(Camera camera) => camera != null && camera.cameraType == CameraType.Game && camera.targetTexture == null
             && !camera.stereoEnabled && camera.targetDisplay == 0
-            && camera.rect == new Rect(0, 0, 1, 1);
+            && camera.rect == new Rect(0, 0, 1, 1) && camera.cullingMask != 0 || IsDesktopCopy(camera);
+        // Recording tablet shown full screen on the PC: the game copies the finished film with an empty camera.
+        static bool IsDesktopCopy(Camera camera) => camera != null && camera.cullingMask == 0 && camera.targetTexture == null && camera.targetDisplay == 0;
 
         internal sealed class GlassCaptureFeature : ScriptableRendererFeature
         {
@@ -61,7 +63,7 @@ namespace UltimateMenu
         }
         sealed class CapturePass : ScriptableRenderPass
         {
-            internal CapturePass() { renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing; requiresIntermediateTexture = true; }
+            internal CapturePass() { renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing + 10; requiresIntermediateTexture = true; }
             static void Allocate(RenderTextureDescriptor desc)
             {
                 desc.width = Mathf.Max(1, desc.width); desc.height = Mathf.Max(1, desc.height);
@@ -72,8 +74,9 @@ namespace UltimateMenu
             {
                 var data = frame.Get<UniversalResourceData>();
                 if (data.isActiveTargetBackBuffer || !data.activeColorTexture.IsValid()) return;
-                Allocate(frame.Get<UniversalCameraData>().cameraTargetDescriptor);
-                graph.AddBlitPass(data.activeColorTexture, graph.ImportTexture(_image), Vector2.one, Vector2.zero, passName: "UltimateMenu glass scene copy");
+                var desc = frame.Get<UniversalCameraData>().cameraTargetDescriptor; var half = desc; half.width /= 2; half.height /= 2; Allocate(half);
+                if (MenuBlur.Material == null) return;
+                MenuBlur.Material.DisableKeyword("UM_STEREO"); MenuBlur.Record(graph, data.activeColorTexture, desc, graph.ImportTexture(_image), false);
                 MarkFrame(frame.Get<UniversalCameraData>().camera);
             }
             [Obsolete("URP compatibility mode")]
@@ -104,10 +107,20 @@ namespace UltimateMenu
             return _bundle != null;
         }
 
+        static bool LoadBlur()
+        {
+            if (MenuBlur.Material != null) return true;
+            var shader = LoadBundle() ? _bundle.LoadAsset<Shader>("MenuBlur") : null;
+            if (shader == null || !shader.isSupported) return false;
+            MenuBlur.Material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+            return true;
+        }
+
         internal static Material MakeWorldMaterial()
         {
             try
             {
+                LoadBlur();
                 var shader = LoadBundle() ? _bundle.LoadAsset<Shader>("FrostedWorldPanel") : null;
                 if (shader != null && shader.isSupported) return new Material(shader) { hideFlags = HideFlags.HideAndDontSave, renderQueue = 3999 };
             }
@@ -148,6 +161,7 @@ namespace UltimateMenu
             Lists.Clear();
             if (_feature != null) UnityEngine.Object.Destroy(_feature);
             if (_material != null) UnityEngine.Object.Destroy(_material);
+            MenuBlur.End(); if (MenuBlur.Material != null) UnityEngine.Object.Destroy(MenuBlur.Material); MenuBlur.Material = null;
             if (_bundle != null) _bundle.Unload(false);
             _feature = null; _material = null; _bundle = null;
             _image?.Release(); _image = null; _frame = -10; _failed = false;

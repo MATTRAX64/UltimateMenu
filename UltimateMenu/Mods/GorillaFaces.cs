@@ -204,14 +204,14 @@ namespace UltimateMenu
                 Rect preview=GUILayoutUtility.GetRect(80*UI.Scale,80*UI.Scale,GUILayout.ExpandWidth(true));
                 GUI.DrawTexture(preview,_previewTexture,ScaleMode.ScaleToFit);
                 ui.Label(_currentAppliedName,Theme.Text,10,true,TextAnchor.MiddleCenter);
+                ui.Space(6);
             }
-            ui.Space(6);
             GUILayout.BeginHorizontal();
-            _search = ui.TextField(_search);
-            if(ui.SmallBtn(I18n.T("Spawner.Refresh"),ui.TB3,Theme.Text))RefreshFileList();
+            _search = ui.TextField(_search, hint: I18n.T("Core.search_label"));
+            GUILayout.Space(8f*UI.Scale);
+            if(ui.SmallBtn(I18n.T("Spawner.Refresh"),ui.TB3,Theme.Text,fit:true))RefreshFileList();
             GUILayout.EndHorizontal();
             ui.EndCard();
-            ui.Space(6);
             string query=_search.Trim().ToLowerInvariant();
             var filtered = _availableFiles.Where(f => query.Length==0 || Path.GetFileName(f).ToLowerInvariant().Contains(query)).ToList();
             if (filtered.Count == 0) ui.Label(I18n.T("Face.NoImages"), Theme.Dim, 9);
@@ -223,10 +223,9 @@ namespace UltimateMenu
                     bool applied = fname == _currentAppliedName, isDefault = fname == DEFAULT_FACE_FILENAME;
                     if (ui.SelectionRow(fname + (isDefault ? " (" + I18n.T("Face.DefaultTag") + ")" : ""), applied) && !applied && Enabled)
                     {
-                        _selectedIndex = _availableFiles.IndexOf(f);
-                        ApplyFace(f);
+                        // The first face adds its picture at the top: done before the next drawing.
+                        ui.Later(() => { _selectedIndex = _availableFiles.IndexOf(f); ApplyFace(f); });
                     }
-                    ui.Space(4);
                 }
             }
             if (!string.IsNullOrEmpty(_status)) { ui.Space(4); ui.Label(_status, Theme.Accent, 9); }

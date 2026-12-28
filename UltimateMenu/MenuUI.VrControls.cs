@@ -50,9 +50,10 @@ namespace UltimateMenu
             _vrPointerSlider = null;
             _vrSnapKey = null;
         }
-        internal Vector2 AssistVrPointer(Vector2 raw)
+        // reach: how far next to a control still counts as on it.
+        internal Vector2 AssistVrPointer(Vector2 raw, float reach = 0f)
         {
-            VrControl direct = null, previous = null;
+            VrControl direct = null, previous = null, closest = null; float best = reach * UI.Scale;
             Rect previousVisible = default;
             for (int i = _vrControls.Count - 1; i >= 0; i--)
             {
@@ -63,6 +64,11 @@ namespace UltimateMenu
                         Mathf.Min(visible.xMax, scope.Viewport.xMax), Mathf.Min(visible.yMax, scope.Viewport.yMax));
                 if (visible.width <= 0f || visible.height <= 0f) continue;
                 if (direct == null && visible.Contains(raw)) direct = candidate;
+                if (reach > 0f)
+                {
+                    float away = Vector2.Distance(raw, new Vector2(Mathf.Clamp(raw.x, visible.xMin, visible.xMax), Mathf.Clamp(raw.y, visible.yMin, visible.yMax)));
+                    if (away < best) { best = away; closest = candidate; }
+                }
                 if (candidate.Key == _vrSnapKey) { previous = candidate; previousVisible = visible; }
             }
             if (previous != null && !previous.Slider && (direct == null || direct == previous))
@@ -73,7 +79,9 @@ namespace UltimateMenu
                 if (release.Contains(raw)) return previousVisible.center;
             }
             _vrSnapKey = null;
-            if (direct == null || direct.Slider) return raw;
+            if (direct == null) direct = closest;
+            if (direct == null) return raw;
+            if (direct.Slider) return new Vector2(Mathf.Clamp(raw.x, direct.Rect.xMin, direct.Rect.xMax - 1f), Mathf.Clamp(raw.y, direct.Rect.yMin, direct.Rect.yMax - 1f));
             Rect target = direct.Rect;
             for (var scope = direct.Scroll; scope != null; scope = scope.Parent)
                 target = Rect.MinMaxRect(Mathf.Max(target.xMin, scope.Viewport.xMin), Mathf.Max(target.yMin, scope.Viewport.yMin),
@@ -132,15 +140,16 @@ namespace UltimateMenu
         }
         string _vrSlideScroll, _vrSlidePress;
         Vector2 _vrSlideStart, _vrSlideLast;
-        bool _vrSliding;
+        bool _vrSliding, _vrSlideTouch; // a finger shakes more than a laser
         string _vrInertiaScroll;
         float _vrSlideVelocity, _vrInertiaVelocity, _vrSlideSampleTime, _vrInertiaExpected;
         int _vrInertiaFrame = -1;
         bool _vrInertiaHasExpected;
-        internal bool UpdateVrSlide(Vector2 raw, bool pressed, bool held)
+        internal bool UpdateVrSlide(Vector2 raw, bool pressed, bool held, bool touch = false)
         {
             if (pressed)
             {
+                _vrSlideTouch = touch;
                 _vrInertiaScroll = null; _vrSlideVelocity = 0f; _vrInertiaHasExpected = false;
                 _vrSlideSampleTime = Time.unscaledTime;
                 _vrSlideScroll = _vrSlidePress = null; _vrSliding = false;
@@ -152,7 +161,7 @@ namespace UltimateMenu
                     for (var scope = control.Scroll; scope != null; scope = scope.Parent)
                         if (!scope.Viewport.Contains(raw)) visible = false;
                     if (!visible) continue;
-                    if (control.Slider) return false;
+                    if (control.Slider || touch && control.Scroll == null) return false; // nothing to scroll there: the finger presses at once
                     _vrSlideScroll = control.Scroll?.Key; _vrSlidePress = control.Key;
                     _vrSlideStart = _vrSlideLast = raw;
                     break;
@@ -180,7 +189,7 @@ namespace UltimateMenu
                 _vrSlideScroll = _vrSlidePress = null; _vrSliding = false;
                 return true;
             }
-            if (!_vrSliding && _vrSlideScroll != null && Mathf.Abs(raw.y - _vrSlideStart.y) >= 7f * UI.Scale)
+            if (!_vrSliding && _vrSlideScroll != null && Mathf.Abs(raw.y - _vrSlideStart.y) >= (_vrSlideTouch ? 16f : 7f) * UI.Scale)
             {
                 _vrSliding = true; _vrSnapKey = null; _vrPointerSlider = null;
                 _vrSlideLast = _vrSlideStart;
@@ -217,41 +226,13 @@ namespace UltimateMenu
             _vrControls.Clear();
             _vrScrollViews.Clear();
         }
-        internal void BackVr()
+        // False on the home page: there is nothing left to go back to, so the menu closes.
+        internal bool BackVr()
         {
-            if (_vrKeyboardTarget != null) { CancelVrInput(); _vrFocus = null; return; }
+            if (_vrKeyboardTarget != null) { CancelVrInput(); _vrFocus = null; return true; }
+            if (_nav == -1) return false;
             _pendingNav = _nav >= 0 ? -2 : -1;
-        }
-        internal void ActivateVr()
-        {
-            if (_vrFocus != null) _vrPress = _vrFocus;
-        }
-        internal void NavigateVr(Vector2 direction)
-        {
-            if (_vrControls.Count == 0) return;
-            var current = _vrControls.Find(c => c.Key == _vrFocus) ?? _vrControls[0];
-            bool horizontal = Mathf.Abs(direction.x) > Mathf.Abs(direction.y);
-            if (horizontal && current.Slider)
-            {
-                _vrAdjustKey = current.Key; _vrAdjustment = direction.x > 0 ? 1 : -1;
-                return;
-            }
-            Vector2 axis = horizontal ? new Vector2(Mathf.Sign(direction.x), 0) : new Vector2(0, -Mathf.Sign(direction.y));
-            VrControl best = null;
-            float bestScore = float.MaxValue;
-            foreach (var candidate in _vrControls)
-            {
-                if (candidate == current) continue;
-                Vector2 delta = candidate.Rect.center - current.Rect.center;
-                float forward = Vector2.Dot(delta, axis);
-                if (forward <= 2f) continue;
-                float lateral = Mathf.Abs(horizontal ? delta.y : delta.x);
-                float score = forward + lateral * 4f;
-                if (score < bestScore) { best = candidate; bestScore = score; }
-            }
-            if (best == null) return;
-            _vrFocus = best.Key; _vrEnsureVisible = true;
-            SoundFX.PlaySound("Moyen");
+            return true;
         }
         string VrKey(string label)
         {
@@ -304,21 +285,6 @@ namespace UltimateMenu
             IsVrActivation = ui.ConsumeVrPress(key);
             return IsVrActivation || clicked;
         }
-        public static bool ControlLayoutButton(string text, GUIStyle style, params GUILayoutOption[] options)
-        {
-            Rect rect = GUILayoutUtility.GetRect(new GUIContent(text), style, options);
-            return ControlButton(rect, text, style);
-        }
-        public static bool ControlLayoutToggle(bool value, string text, params GUILayoutOption[] options)
-        {
-            Rect rect = GUILayoutUtility.GetRect(new GUIContent(text), GUI.skin.toggle, options);
-            Instance?.MarkPcButton(rect);
-            bool result = GUI.Toggle(rect, value, text);
-            var ui = Instance;
-            if (ui == null || !ui._vrInDraw) return result;
-            string key = ui.RegisterVrControl(rect, "toggle:" + text);
-            return ui.ConsumeVrPress(key) ? !value : result;
-        }
         float AdjustVrSlider(Rect rect, string label, float value, float min, float max, bool integer)
         {
             string key = RegisterVrControl(rect, "slider:" + label, true);
@@ -340,26 +306,32 @@ namespace UltimateMenu
             }
             return value;
         }
-        public static float ControlLayoutSlider(float value, float min, float max, params GUILayoutOption[] options)
+        bool _typing;
+        /// <summary>True while the player writes in a text box of the menu: keyboard shortcuts must wait.</summary>
+        internal static bool Typing => Instance != null && Instance._visible && Instance._typing;
+        static bool IsTextFocused()
         {
-            Rect rect = GUILayoutUtility.GetRect(GUIContent.none, GUI.skin.horizontalSlider, options);
-            value = GUI.HorizontalSlider(rect, value, min, max);
-            return Instance != null && Instance._vrInDraw ? Instance.AdjustVrSlider(rect, "", value, min, max, false) : value;
+            string name = GUI.GetNameOfFocusedControl();
+            return name == "mum_search" || name.StartsWith("menu-text-", System.StringComparison.Ordinal);
         }
-        public static string ControlTextField(Rect rect, string value, GUIStyle style, bool drawBackground = true)
+        public static string ControlTextField(Rect rect, string value, GUIStyle style, bool drawBackground = true, bool multiline = false)
         {
             Instance?.IgnorePcGesture(rect);
             if (drawBackground) UI.DrawGlass(rect, MenuStyle.Input, Mathf.RoundToInt(10f * UI.Scale));
             style = new GUIStyle(style);
             MenuStyle.ClearBackground(style);
-            style.wordWrap = false;
+            style.wordWrap = multiline;
             style.clipping = TextClipping.Clip;
             string controlName = "menu-text-" + GUIUtility.GetControlID(FocusType.Passive);
             GUI.SetNextControlName(controlName);
-            string display = Event.current.type == EventType.Repaint && GUI.GetNameOfFocusedControl() != controlName
+            // A click elsewhere ends the typing.
+            if (Event.current.type == EventType.MouseDown && !rect.Contains(Event.current.mousePosition) && GUI.GetNameOfFocusedControl() == controlName)
+                GUIUtility.keyboardControl = 0;
+            string display = !multiline && Event.current.type == EventType.Repaint && GUI.GetNameOfFocusedControl() != controlName
                 ? FitTextEnd(value, style, rect.width) : value;
             string result;
-            if (display == value) result = GUI.TextField(rect, value, style);
+            if (multiline) result = GUI.TextArea(rect, value, style);
+            else if (display == value) result = GUI.TextField(rect, value, style);
             else
             {
                 Color previous = GUI.contentColor;
@@ -396,13 +368,6 @@ namespace UltimateMenu
                 else low = mid + 1;
             }
             return low == starts.Length ? "…" : "…" + value.Substring(starts[low]);
-        }
-        public static string ControlLayoutTextField(string value, params GUILayoutOption[] options)
-            => ControlLayoutTextField(value, GUI.skin.textField, options);
-        public static string ControlLayoutTextField(string value, GUIStyle style, params GUILayoutOption[] options)
-        {
-            Rect rect = GUILayoutUtility.GetRect(GUIContent.none, style, options);
-            return ControlTextField(rect, value, style);
         }
         void DrawVrKeyboard()
         {
@@ -514,15 +479,6 @@ namespace UltimateMenu
             }
             return best;
         }
-        public static Vector2 ControlBeginScrollView(Vector2 value, params GUILayoutOption[] options)
-        {
-            if (Instance != null) value = Instance.BeginVrScrollState(value);
-            return GUILayout.BeginScrollView(value, options);
-        }
-        public static void ControlEndScrollView()
-        {
-            GUILayout.EndScrollView(); Instance?.EndVrScrollState();
-        }
         void FinishVrFrame()
         {
             if (Event.current.type == EventType.Layout)
@@ -558,6 +514,7 @@ namespace UltimateMenu
         Vector2 _pointerPosition;
         Vector3 _pointerDirection;
         bool _pointerDirectionReady;
+        bool _pointerNear; float _fingerLast = float.NaN; Vector2 _touchShift;
         LineRenderer _fingerRay, _fingerRing, _fingerDot;
         Material _fingerMaterial;
 
@@ -609,15 +566,9 @@ namespace UltimateMenu
             // A rigid wrist pose: squeezing the trigger must not steer the laser.
             Vector3 direction = hand.up;
             Vector3 origin = hand.position;
-            Vector3 touchOrigin = origin;
-            if (index != null && index.fingerBone2 != null && index.fingerBone3 != null)
-            {
-                Vector3 finger = index.fingerBone3.position - index.fingerBone2.position;
-                if (finger.sqrMagnitude > 0.000001f)
-                {
-                    touchOrigin = index.fingerBone3.position + finger * 0.6f;
-                }
-            }
+            StraightAhead(index, _pointerLeft ? rig.leftMiddle : rig.rightMiddle, ref origin, ref direction);
+            origin += HeldBack(rig, _pointerLeft); // the drawn hand may be stopped by the menu
+            bool finger = FingerTip(rig, _pointerLeft, out Vector3 touchOrigin);
             float smoothing = 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime);
             if (_pointerDragging)
             {
@@ -639,47 +590,59 @@ namespace UltimateMenu
             var panel = _castImage.rectTransform;
             var plane = new Plane(panel.forward, panel.position);
             var ray = new Ray(origin, _pointerDirection);
-            bool intersects = plane.Raycast(ray, out float distance) && distance <= PointerRange;
-            Vector3 rayEnd = origin + _pointerDirection * PointerRange;
+            bool intersects = plane.Raycast(ray, out float distance) && distance <= PointerRange * _size;
+            Vector3 rayEnd = origin + _pointerDirection * (PointerRange * _size);
             Vector3 point = intersects ? ray.GetPoint(distance) : rayEnd;
             Vector3 local = panel.InverseTransformPoint(point);
             bool hit = intersects && panel.rect.Contains(new Vector2(local.x, local.y));
 
             // Direct fingertip contact uses the panel's viewer-facing side and the same controls.
-            Vector3 normal = Vector3.Dot(panel.forward, _playerHead.position - panel.position) >= 0f ? panel.forward : -panel.forward;
+            Vector3 normal = PanelNormal(panel);
             float frontDistance = Vector3.Dot(touchOrigin - panel.position, normal);
             Vector3 touchPoint = touchOrigin - normal * frontDistance;
             Vector3 touchLocal = panel.InverseTransformPoint(touchPoint);
             var ui = MenuUI.Instance;
             bool captured = ui != null && ui.VrSliderCaptured;
-            bool touch = !trigger && frontDistance >= (_pointerTouch ? -.026f : -.008f)
-                && frontDistance <= (_pointerTouch ? .045f : .025f)
-                && (panel.rect.Contains(new Vector2(touchLocal.x, touchLocal.y)) || (_pointerTouch && captured));
-            if (touch) { hit = true; point = touchPoint; local = touchLocal; }
+            // Like a real screen: the finger is felt before it arrives, it is stopped by the panel, and it may push in without losing the button.
+            // It has to come from the front, so a menu that opens on the hand is not pressed.
+            float front = frontDistance / _size;
+            bool inside = finger && InPanel(panel, touchLocal, _pointerTouch ? 30f : 0f);
+            bool arrives = !float.IsNaN(_fingerLast) && _fingerLast > TouchStart && front <= TouchStart && front >= -TouchDeep;
+            bool touch = _pointerTouch ? finger && front >= -TouchDeep && front <= TouchEnd && (inside || captured) : !trigger && inside && arrives;
+            bool near = !touch && inside && front > TouchStart && front <= TouchNear;
+            _fingerLast = finger ? front : float.NaN;
+            if (touch || near) { hit = true; point = touchPoint; local = touchLocal; }
             bool touchPressed = touch && !_pointerTouch;
-            _pointerTouch = touch;
+            if (touchPressed) Feel(.3f, .03f); else if (_pointerTouch && !touch) Feel(.12f, .02f);
+            if (touch) pressed = false; // closing the hand while touching is not a second press
+            _pointerTouch = touch; _pointerNear = near;
             _pointerHasHit = hit;
             bool held = trigger || touch;
             if (!held) ui?.UpdateVrSlide(Vector2.zero, false, false);
 
-            _fingerRay.enabled = !touch; _fingerRing.enabled = hit; _fingerDot.enabled = hit;
-            _fingerRay.startWidth = _fingerRay.endWidth = 0.0015f * _userScale;
-            _fingerRing.startWidth = _fingerRing.endWidth = 0.0015f * _userScale;
-            _fingerDot.startWidth = _fingerDot.endWidth = 0.0025f * _userScale;
+            bool close = touch || near;
+            _fingerRay.enabled = !close; _fingerRing.enabled = hit; _fingerDot.enabled = hit && !close;
+            _fingerRay.startWidth = Thickness(origin, .0015f); _fingerRay.endWidth = Thickness(point, .0015f);
+            _fingerRing.startWidth = _fingerRing.endWidth = Thickness(point, close ? .003f : .0015f);
+            _fingerDot.startWidth = _fingerDot.endWidth = Thickness(point, .0025f);
             Vector3 rawPoint = point;
             if (hit || (intersects && trigger && captured))
             {
                 Vector2 screen = MapPanelPoint(panel.rect, _pointerCrop, new Vector2(local.x, local.y));
+                // A finger that lands next to a button presses that button.
+                Vector2 spot = screen;
+                if (touchPressed) _touchShift = ui != null ? ui.AssistVrPointer(screen, 18f) - screen : Vector2.zero;
+                if (touch) screen += _touchShift;
                 bool slideGesture = !captured && !_pointerDragging && ui != null &&
-                    ui.UpdateVrSlide(screen, pressed || touchPressed, held);
-                Vector2 target = !slideGesture && !touch && MenuUI.Instance != null ? MenuUI.Instance.AssistVrPointer(screen) : screen;
+                    ui.UpdateVrSlide(screen, pressed || touchPressed, held, touch);
+                Vector2 target = !slideGesture && !touch && ui != null ? ui.AssistVrPointer(screen, near ? 18f : 6f) : screen;
                 _pointerPosition = !touch && _pointerSmoothed ? Vector2.Lerp(_pointerPosition, target, smoothing) : screen;
                 _pointerSmoothed = true;
                 // The aim dot is raw; only the selection ring eases towards the magnetic target.
-                Vector2 selectionPosition = _pointerPosition;
+                Vector2 selectionPosition = _pointerPosition, ring = close ? spot : selectionPosition; // the circle stays under the finger
                 // Draw the cursor at the exact smoothed point used for selection.
-                float cursorU = (selectionPosition.x - _pointerCrop.x) / _pointerCrop.width;
-                float cursorV = 1f - (selectionPosition.y - _pointerCrop.y) / _pointerCrop.height;
+                float cursorU = (ring.x - _pointerCrop.x) / _pointerCrop.width;
+                float cursorV = 1f - (ring.y - _pointerCrop.y) / _pointerCrop.height;
                 point = panel.TransformPoint(new Vector3(panel.rect.xMin + cursorU * panel.rect.width,
                     panel.rect.yMin + cursorV * panel.rect.height, 0f));
                 float scroll = input != null ? (_pointerLeft ? input.leftControllerPrimary2DAxis.y : input.rightControllerPrimary2DAxis.y) : 0f;
@@ -689,21 +652,22 @@ namespace UltimateMenu
                     _pointerDragging = _pointerPinned = true;
                     _pointerDragOffset = _root.transform.position - origin;
                 }
-                bool onControl = ui != null && ui.PointVr(touch || captured || pressed || touchPressed ? screen : selectionPosition,
+                bool onControl = ui != null && ui.PointVr(near && !captured ? target : touch || captured || pressed ? screen : selectionPosition,
                     !_pointerDragging && !slideGesture && (pressed || touchPressed),
                     !_pointerDragging && !slideGesture && held, slideGesture ? 0f : scroll, touch);
                 _fingerRing.startColor = _fingerRing.endColor = onControl ? Theme.Accent : Color.white;
-                Vector3 center = point + normal * (0.008f * _userScale);
+                Vector3 center = point + normal * (0.008f * _userScale * _size);
+                float radius = close ? Mathf.Lerp(.016f, .045f, Mathf.InverseLerp(TouchStart, TouchNear, front)) : .008f; // tightens as the finger arrives
                 for (int i = 0; i < 24; i++)
                 {
                     float angle = i * Mathf.PI * 2f / 24f;
-                    _fingerRing.SetPosition(i, center + (panel.right * Mathf.Cos(angle) + panel.up * Mathf.Sin(angle)) * 0.008f * _userScale);
+                    _fingerRing.SetPosition(i, center + (panel.right * Mathf.Cos(angle) + panel.up * Mathf.Sin(angle)) * radius * _userScale * _size);
                 }
-                Vector3 dotCenter = rawPoint + normal * (0.009f * _userScale);
+                Vector3 dotCenter = rawPoint + normal * (0.009f * _userScale * _size);
                 for (int i = 0; i < 12; i++)
                 {
                     float angle = i * Mathf.PI * 2f / 12f;
-                    _fingerDot.SetPosition(i, dotCenter + (panel.right * Mathf.Cos(angle) + panel.up * Mathf.Sin(angle)) * 0.001f * _userScale);
+                    _fingerDot.SetPosition(i, dotCenter + (panel.right * Mathf.Cos(angle) + panel.up * Mathf.Sin(angle)) * 0.001f * _userScale * _size);
                 }
             }
             else
@@ -712,7 +676,90 @@ namespace UltimateMenu
                 if (!held || !captured) ui?.PointVr(new Vector2(-100000f, -100000f), false, false, 0f);
             }
             _fingerRay.SetPosition(0, origin);
-            _fingerRay.SetPosition(1, hit ? rawPoint + normal * (0.009f * _userScale) : rayEnd);
+            _fingerRay.SetPosition(1, hit ? rawPoint + normal * (0.009f * _userScale * _size) : rayEnd);
+        }
+
+        // ---------- touching the menu with a finger ----------
+        // Distances in front of the panel, in metres for a player of normal size: felt, pressed, let go, and how deep a hand may sink in.
+        const float TouchNear = .10f, TouchStart = .010f, TouchEnd = .028f, TouchDeep = .18f, TouchRest = .008f;
+        Vector3 _handPush; bool _handPushLeft;
+
+        static bool InPanel(RectTransform panel, Vector3 local, float margin)
+            => local.x >= panel.rect.xMin - margin && local.x <= panel.rect.xMax + margin && local.y >= panel.rect.yMin - margin && local.y <= panel.rect.yMax + margin;
+
+        // Never thinner than about two dots of the headset: a thinner line shows up in pieces.
+        float Thickness(Vector3 at, float width) => Mathf.Max(width * _userScale * _size, _playerHead != null ? Vector3.Distance(_playerHead.position, at) * .0016f : 0f);
+
+        void Feel(float strength, float duration)
+        {
+            if (GorillaTagger.Instance != null) GorillaTagger.Instance.StartVibration(_pointerLeft, strength, duration);
+        }
+
+        // From the drawn hand to where the controller really is.
+        Vector3 HeldBack(VRRig rig, bool left)
+        {
+            var arms = GorillaIK.playerIK; Transform wrist = arms == null ? null : left ? arms.leftHand : arms.rightHand, real = left ? rig.leftHand?.rigTarget : rig.rightHand?.rigTarget;
+            if (wrist == null || real == null) return Vector3.zero;
+            Vector3 gap = real.position - wrist.position;
+            return gap.sqrMagnitude < .16f * _size * _size ? gap : Vector3.zero;
+        }
+
+        bool FingerTip(VRRig rig, bool left, out Vector3 tip)
+        {
+            Transform middle = left ? rig.leftIndex?.fingerBone2 : rig.rightIndex?.fingerBone2, last = left ? rig.leftIndex?.fingerBone3 : rig.rightIndex?.fingerBone3;
+            tip = Vector3.zero;
+            if (middle == null || last == null) return false;
+            Vector3 way = last.position - middle.position;
+            if (way.sqrMagnitude <= 0.000001f * _size * _size) return false;
+            tip = last.position + way * 0.6f + HeldBack(rig, left);
+            return true;
+        }
+
+        Vector3 PanelNormal(RectTransform panel) => Vector3.Dot(panel.forward, _playerHead.position - panel.position) >= 0f ? panel.forward : -panel.forward;
+
+        bool FingerComing(bool left)
+        {
+            var rig = VRRig.LocalRig;
+            if (rig == null || _castImage == null || _playerHead == null || !_castImage.isActiveAndEnabled || !FingerTip(rig, left, out Vector3 tip)) return false;
+            var panel = _castImage.rectTransform; Vector3 normal = PanelNormal(panel);
+            float front = Vector3.Dot(tip - panel.position, normal);
+            return front > TouchStart * _size && front <= TouchNear * _size && InPanel(panel, panel.InverseTransformPoint(tip - normal * front), 0f);
+        }
+
+        // The hand of the gorilla rests on the menu instead of going through it. Only drawn that way: the hands that walk and what others receive are untouched.
+        internal void HoldHand(VRRig rig)
+        {
+            var arms = GorillaIK.playerIK; Vector3 push = Vector3.zero; bool touching = false;
+            if (_pointerTouch && _root != null && _root.activeInHierarchy && _castImage != null && _playerHead != null && FingerTip(rig, _pointerLeft, out Vector3 tip))
+            {
+                var panel = _castImage.rectTransform; Vector3 normal = PanelNormal(panel);
+                push = normal * Mathf.Max(0f, TouchRest * _size - Vector3.Dot(tip - panel.position, normal)); touching = true; _handPushLeft = _pointerLeft;
+            }
+            _handPush = touching ? push : Vector3.MoveTowards(_handPush, Vector3.zero, Time.unscaledDeltaTime * 1.5f * _size); // let go gently
+            Transform real = _handPushLeft ? rig.leftHand?.rigTarget : rig.rightHand?.rigTarget;
+            if (arms != null && real != null && _handPush.sqrMagnitude > 1e-8f) arms.OverrideTargetPos(_handPushLeft, real.position + _handPush);
+        }
+
+        [HarmonyLib.HarmonyPatch(typeof(VRRig), "PostTick")]
+        static class HoldHandPatch
+        {
+            static bool Prepare() => HarmonyLib.AccessTools.Method(typeof(VRRig), "PostTick") != null;
+            [HarmonyLib.HarmonyPriority(HarmonyLib.Priority.Last)]
+            static void Postfix(VRRig __instance) { if (__instance.isOfflineVRRig && Instance != null) Instance.HoldHand(__instance); }
+        }
+
+        // The laser leaves between the two fingers, in line with the hand: from the wrist through the knuckles.
+        // The first bones only turn when the fingers close, they do not move, so the trigger still does not steer it.
+        static void StraightAhead(VRMapIndex index, VRMapMiddle middle, ref Vector3 origin, ref Vector3 direction)
+        {
+            Transform first = index?.fingerBone1, second = middle?.fingerBone1;
+            if (first == null || second == null) return;
+            Transform wrist = first.parent;
+            while (wrist != null && !second.IsChildOf(wrist)) wrist = wrist.parent;
+            if (wrist == null) return;
+            Vector3 knuckles = (first.position + second.position) * .5f, way = knuckles - wrist.position;
+            if (way.sqrMagnitude < 1e-10f) return;
+            origin = knuckles; direction = way.normalized;
         }
 
         void HideFingerPointer()
@@ -720,8 +767,8 @@ namespace UltimateMenu
             if (_fingerRay != null) _fingerRay.enabled = false;
             if (_fingerRing != null) _fingerRing.enabled = false;
             if (_fingerDot != null) _fingerDot.enabled = false;
-            _pointerHasHit = _pointerTouch = _pointerSmoothed = _pointerDirectionReady = false;
-            _pointerDragging = false;
+            _pointerHasHit = _pointerTouch = _pointerNear = _pointerSmoothed = _pointerDirectionReady = false;
+            _pointerDragging = false; _fingerLast = float.NaN;
             MenuUI.Instance?.CancelVrSlide();
             MenuUI.Instance?.PointVr(new Vector2(-100000f, -100000f), false, false, 0f);
         }
@@ -746,10 +793,11 @@ namespace UltimateMenu
             {
                 if (input.leftControllerTriggerButton && !input.rightControllerTriggerButton) next = true;
                 else if (input.rightControllerTriggerButton && !input.leftControllerTriggerButton) next = false;
+                else if (!_pointerTouch && !_pointerNear && !input.leftControllerTriggerButton && FingerComing(!_pointerLeft)) next = !_pointerLeft; // the finger that comes close takes over
             }
             if (next == _pointerLeft) return;
             _pointerLeft = next;
-            _pointerTrigger = false; _pointerTouch = false;
+            _pointerTrigger = _pointerTouch = _pointerNear = false; _fingerLast = float.NaN;
             _pointerSmoothed = _pointerDirectionReady = false;
             _pointerDragging = false;
             _menuInputBlockedUntil = 0f;
@@ -804,7 +852,7 @@ namespace UltimateMenu
                 if (_frozenMenuTexture != null && _castImage.texture == _frozenMenuTexture) _castImage.texture = _liveMenuTexture;
                 _castImage.color = Color.white;
             }
-            if (_vrBackdrop != null) _vrBackdrop.enabled = MenuUI.Instance?.UsesOpaqueOnboarding != true && (MenuStyle.LegacyGlass || MenuStyle.FastInterface || _vrFrostMaterial != null);
+            if (_vrBackdrop != null) _vrBackdrop.enabled = MenuStyle.LegacyGlass || MenuStyle.FastInterface || _vrFrostMaterial != null;
             if (_frozenMenuTexture != null) { _frozenMenuTexture.Release(); Destroy(_frozenMenuTexture); }
             _frozenMenuTexture = null; _liveMenuTexture = null;
         }
@@ -875,7 +923,7 @@ namespace UltimateMenu
                 _menuPreviousPosition = position; _menuPreviousRotation = rotation;
                 return;
             }
-            if (rig == null) return;
+            if (rig == null || _tutorial) return; // the first tutorial follows the player by itself
             if (leftPressed && MenuNearHand(rig.leftHandTransform)) GrabMenu(rig.leftHandTransform, true);
             else if (rightPressed && MenuNearHand(rig.rightHandTransform)) GrabMenu(rig.rightHandTransform, false);
         }
@@ -887,7 +935,7 @@ namespace UltimateMenu
             Vector3 local = panel.InverseTransformPoint(hand.position);
             Vector3 closest = panel.TransformPoint(new Vector3(Mathf.Clamp(local.x, panel.rect.xMin, panel.rect.xMax),
                 Mathf.Clamp(local.y, panel.rect.yMin, panel.rect.yMax), 0f));
-            return Vector3.Distance(hand.position, closest) <= 0.12f;
+            return Vector3.Distance(hand.position, closest) <= 0.12f * _size;
         }
 
         void GrabMenu(Transform hand, bool left)
@@ -914,4 +962,3 @@ namespace UltimateMenu
         }
     }
 }
-

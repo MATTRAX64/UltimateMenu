@@ -1,11 +1,11 @@
 // Starts the plugin, initializes its modules and checks for new releases.
 
-using BepInEx;using BepInEx.Logging;using HarmonyLib;using UltimateMenu;using System;using System.Linq;using System.Reflection;using UnityEngine;
+using BepInEx;using BepInEx.Logging;using HarmonyLib;using UltimateMenu;using System;using System.Runtime.Serialization;using System.Linq;using System.Reflection;using UnityEngine;
 using UnityEngine.Networking;
 using System.Collections;
 namespace UltimateMenu
 {
-    [BepInPlugin("com.mattrax.ultimatemenu", "UltimateMenu", "1.8.130")]
+    [BepInPlugin("com.mattrax.ultimatemenu", "UltimateMenu", "1.9.29")]
     public class Log : BaseUnityPlugin
     {
         public static Log Instance { get; private set; }
@@ -15,8 +15,9 @@ namespace UltimateMenu
         public static string PublishedVersion { get; private set; } = "";
         public const string ReleasesUrl = "https://github.com/MATTRAX64/UltimateMenu/releases";
         public static string ReleaseNotes { get; private set; } = "";
-        [Serializable] sealed class ReleaseInfo { public string tag_name = ""; public string body = ""; public ReleaseAsset[] assets; }
-        [Serializable] sealed class ReleaseAsset { public string name, browser_download_url; public int size; }
+        // Not JsonUtility: it leaves out the list of files, so the update button could never appear.
+        [DataContract] sealed class ReleaseInfo { [DataMember] public string tag_name = ""; [DataMember] public string body = ""; [DataMember] public ReleaseAsset[] assets; }
+        [DataContract] sealed class ReleaseAsset { [DataMember] public string name, browser_download_url; [DataMember] public long size; }
         static ReleaseAsset _releaseAsset;
         static Version _releaseVersion;
         public static string DownloadStatusKey { get; private set; } = "";
@@ -69,7 +70,8 @@ namespace UltimateMenu
                 {
                     string json = request.downloadHandler.text;
                     if (json.Length > 131072) yield break;
-                    var release = JsonUtility.FromJson<ReleaseInfo>(json);
+                    ReleaseInfo release;
+                    using (var stream = new System.IO.MemoryStream(System.Text.Encoding.UTF8.GetBytes(json))) release = (ReleaseInfo)new System.Runtime.Serialization.Json.DataContractJsonSerializer(typeof(ReleaseInfo)).ReadObject(stream);
                     if (release == null || !TryReleaseVersion(release.tag_name, out var published) ||
                         !TryReleaseVersion(PluginVersion, out var installed)) yield break;
                     PublishedVersion = published.ToString(3);

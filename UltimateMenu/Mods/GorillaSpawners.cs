@@ -15,6 +15,7 @@ namespace UltimateMenu
     using Quaternion = UnityEngine.Quaternion;
     using CommonUsages = UnityEngine.XR.CommonUsages;
 
+    // Reads the bundles, places the objects and saves them.
     public partial class GorillaSpawners : MonoBehaviour
     {
         public static GorillaSpawners Instance { get; private set; }
@@ -27,7 +28,6 @@ namespace UltimateMenu
         readonly List<SpawnedObject> _objects = new List<SpawnedObject>();
         readonly List<string> _availFiles = new List<string>();
         readonly Dictionary<string, AssetBundle> _loadedBundles = new Dictionary<string, AssetBundle>();
-        int _selFileIdx = -1;
         float _lastSpawnT = -999f;
         bool _handsReady;
         bool _spawnFrozen;
@@ -35,7 +35,6 @@ namespace UltimateMenu
         public KeyCode keyToggleGrabDebug = KeyCode.G;
         Transform _leftHand, _rightHand, _playerHead;
         static int _spawnCounter;
-        Vector2 _scrollObjects;
         LayerMask _groundMask = -1;
         const float GroundCheckDistance = 50f;
         const string SafeShaderName = "Universal Render Pipeline/Lit";
@@ -60,6 +59,7 @@ namespace UltimateMenu
 
         const float AutoSaveIntervalSeconds = 5f;
         float _saveAfter=-1f;
+        string _savedState;
         void RequestSave(){_saveAfter=Time.unscaledTime+.35f;}
         void AutoSave() { if (_objects.Count > 0 || _unresolvedObjects.Count > 0) SaveAll(); }
         // Saves the configured objects before the game exits.
@@ -158,14 +158,6 @@ namespace UltimateMenu
                 if (!_handsReady) Invoke(nameof(FindPlayerRig), 2f);
             }
             catch (Exception e) { Log.Err("Spawner.FindPlayerRig", e); Invoke(nameof(FindPlayerRig), 2f); }
-        }
-
-        static UnityEngine.XR.InputDevice? GetDevice(bool rightHand)
-        {
-            var chars = InputDeviceCharacteristics.HeldInHand | InputDeviceCharacteristics.Controller | (rightHand ? InputDeviceCharacteristics.Right : InputDeviceCharacteristics.Left);
-            var devices = new List<UnityEngine.XR.InputDevice>();
-            InputDevices.GetDevicesWithCharacteristics(chars, devices);
-            return devices.Count > 0 ? devices[0] : (UnityEngine.XR.InputDevice?)null;
         }
 
         const float GripThreshold = 0.5f;
@@ -548,9 +540,9 @@ namespace UltimateMenu
             bool nowEn = Enabled;
             if (nowEn != _wsE) { _wsE = nowEn; if (nowEn) ShowAllObjects(); else HideAllObjects(); }
 
-            if (Keyboard.current != null && Keyboard.current[ToInputKey(keyToggleGrabDebug)].wasPressedThisFrame) ToggleNearestToCamera();
+            if (Keyboard.current != null && !MenuUI.Typing && Keyboard.current[ToInputKey(keyToggleGrabDebug)].wasPressedThisFrame) ToggleNearestToCamera();
 
-            if (!nowEn) return;
+            if (!nowEn || _objects.Count == 0) return;
 
             HandleGrabRaycast(_leftHand, false);
             HandleGrabRaycast(_rightHand, true);
@@ -662,23 +654,6 @@ namespace UltimateMenu
             ConfigurePhysics(so);SaveAll();
         }
 
-        public void SetPosition(SpawnedObject so, Vector3 pos)
-        {
-            if (so.Root == null || !IsFinite(pos)) return;
-            so.Root.transform.position = pos;
-            if (so.Rb != null) { so.Rb.velocity = Vector3.zero; so.Rb.angularVelocity = Vector3.zero; }
-            so.LastPosition = pos;
-        }
-
-        public void SetObjectLayer(SpawnedObject so, int layer)
-        {
-            if (so.Root == null) return;
-            layer = Mathf.Clamp(layer, 0, 31);
-            foreach (var t in so.Root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
-        }
-
-        public void SetRotationEuler(SpawnedObject so, Vector3 euler) { if (so.Root != null) so.Root.transform.eulerAngles = euler; }
-
         public void SetScale(SpawnedObject so, Vector3 scale)
         {
             if (!Enabled || so.Root == null) return;
@@ -702,15 +677,6 @@ namespace UltimateMenu
 
         public void DeleteObject(SpawnedObject so) { if (!Enabled) return; if (so.Root != null) Destroy(so.Root); _objects.Remove(so);SaveAll(); }
 
-        public void DeleteAll()
-        {
-            if (!Enabled) return;
-            _unresolvedObjects.Clear();
-            foreach (var so in _objects.ToList()) if (so.Root != null) Destroy(so.Root);
-            _objects.Clear();
-            SaveAll();
-        }
-
         public void SaveAll()
         {
             _saveAfter=-1f;
@@ -724,7 +690,10 @@ namespace UltimateMenu
                     so.SavedState=string.Join("|", new[] { "@" + Path.GetFileName(so.SourcePath), p.x.ToString(Inv), p.y.ToString(Inv), p.z.ToString(Inv), r.x.ToString(Inv), r.y.ToString(Inv), r.z.ToString(Inv), sc.x.ToString(Inv), sc.y.ToString(Inv), sc.z.ToString(Inv), so.Frozen ? "1" : "0", so.NetworkShared?"1":"0" });
                     lines.Add(so.SavedState);
                 }
-                MenuPrefs.SetString("MUM_SpawnObjects", string.Join("\n", lines));
+                string state = string.Join("\n", lines);
+                if (state == _savedState) return; // nothing moved: no need to write the file again
+                _savedState = state;
+                MenuPrefs.SetString("MUM_SpawnObjects", state);
                 MenuPrefs.Save();
             }
             catch (Exception e) { Log.Err("Spawner.SaveAll", e); }
@@ -773,75 +742,81 @@ namespace UltimateMenu
         static float F(string s) => float.TryParse(s, System.Globalization.NumberStyles.Float, Inv, out float v) ? v : 0f;
         static System.Globalization.CultureInfo Inv => System.Globalization.CultureInfo.InvariantCulture;
 
+        const int ModelsPerPage = 6, ObjectsPerPage = 3;
+        int _modelPage, _objectPage, _shownModelPages = 1, _shownObjectPages = 1;
+        static int PageCount(int items, int size) => Mathf.Max(1, (items + size - 1) / size);
         void DrawPage(MenuUI ui)
         {
-            ui.DrawExplorerButton("GorillaSpawners");
+            bool layout = Event.current.type == EventType.Layout;
+            if (!_handsReady) { ui.BeginCard(); ui.Label(I18n.T("Spawner.VRWarning"), Theme.Red, 9); ui.EndCard(); }
+
+            // 1) the models, one page at a time: a click puts one in front of the player
+            ui.Section(I18n.T("Spawner.Models") + " · " + _availFiles.Count);
             ui.BeginCard();
-            if (ui.Btn(I18n.T("Spawner.FindObjects")))
-                Application.OpenURL("https://github.com/MATTRAX64/UltimateMenu/tree/main/GorillaSpawners_3D_Objects");
-            ui.EndCard();
-            if(ui.Btn(I18n.T("Spawner.SaveState"),ui.TB3,Theme.Text))SaveAll();
-            if (!_handsReady) { ui.BeginCard(); ui.Label(I18n.T("Spawner.VRWarning"), Theme.Red, 9); ui.EndCard(); ui.Space(4); }
-            ui.Section(I18n.T("Spawner.Files") + " (" + _availFiles.Count + " " + I18n.T("Spawner.Found") + ")");
-            ui.BeginCard();
-            ui.Label(I18n.T("Spawner.Search"),Theme.Dim,9);
             GUILayout.BeginHorizontal();
-            _search = ui.TextField(_search);
-            if (ui.Btn(I18n.T("Spawner.Refresh"), ui.TB3, Theme.Text,100)) RefreshFileList();
+            string search = ui.TextField(_search, hint: I18n.T("Spawner.Search"));
+            if (search != _search) { _search = search; _modelPage = 0; }
+            GUILayout.Space(8f*UI.Scale);
+            if (ui.SmallBtn(I18n.T("Spawner.Refresh"), ui.TB3, Theme.Text, fit: true)) RefreshFileList();
             GUILayout.EndHorizontal();
-            ui.Space(4);
             string query=_search.Trim().ToLowerInvariant();
             var filtered = _availFiles.Where(f => query.Length==0 || Path.GetFileName(f).ToLowerInvariant().Contains(query)).ToList();
-            if (filtered.Count == 0) ui.Label(I18n.T("Spawner.NoFiles"), Theme.Dim, 9);
-            else
-            {
-
-                for (int i = 0; i < filtered.Count; i++)
-                {
-                    bool sel = _availFiles.IndexOf(filtered[i]) == _selFileIdx;
-                    if (ui.ChoiceRow(Path.GetFileNameWithoutExtension(filtered[i]), sel)) _selFileIdx = _availFiles.IndexOf(filtered[i]);
-                }
-            }
+            ui.Label(I18n.T(filtered.Count == 0 ? "Spawner.NoFiles" : "Spawner.TapHint"), Theme.Text, 9);
+            int pages = PageCount(filtered.Count, ModelsPerPage);
+            _modelPage = Mathf.Clamp(_modelPage, 0, pages - 1);
+            string wanted = null;
+            foreach (string file in filtered.Skip(_modelPage * ModelsPerPage).Take(ModelsPerPage))
+                if (ui.AddRow(Path.GetFileNameWithoutExtension(file))) wanted = file;
+            if (layout) _shownModelPages = pages;
+            if (_shownModelPages > 1) _modelPage = ui.PlaylistPager(Mathf.Min(_modelPage, pages - 1), pages);
             ui.EndCard();
 
-            bool canSpawn = _selFileIdx >= 0 && _selFileIdx < _availFiles.Count;
-            if (ui.Btn(canSpawn ? I18n.T("Spawner.Spawn") : I18n.T("Spawner.SelectFile"), canSpawn ? ui.TA : ui.TB3, Color.white) && canSpawn && Enabled) SpawnInFront(_availFiles[_selFileIdx]);
-            int heldCount = 0;
-            for (int i = 0; i < _objects.Count; i++) if (_objects[i].HeldBy != null) heldCount++;
-            ui.Space(6); ui.Section(I18n.T("Spawner.Objects") + " · " + _objects.Count);
-            ui.BeginCard();
-            if (_objects.Count == 0) ui.Label(I18n.T("Spawner.NoObjects"), Theme.Dim, 9);
-            else
-            {
-                _scrollObjects = MenuUI.ControlBeginScrollView(_scrollObjects, GUILayout.Height(260 * UI.Scale));
+            // 2) the objects already in the game
+            if (layout)
                 for (int i = _objects.Count - 1; i >= 0; i--)
-                {
-                    var so = _objects[i];
-                    if (so.Root == null) { if(!string.IsNullOrEmpty(so.SavedState))_unresolvedObjects.Add(so.SavedState);_objects.RemoveAt(i); continue; }
-                    ui.BeginCard(Theme.BG3);
-                    GUILayout.BeginHorizontal();
-                    ui.Label(so.Root.name, Theme.Accent, 10, true);
-                    GUILayout.FlexibleSpace();
-                    ui.Label(so.HeldBy != null ? I18n.T("Spawner.HeldBy") : I18n.T("Spawner.Free"), so.HeldBy != null ? Theme.Green : Theme.Dim, 9);
-                    GUILayout.EndHorizontal();
-                    bool fz = ui.Toggle(I18n.T("Spawner.Frozen"), so.Frozen, 90f); if (fz != so.Frozen && Enabled) SetFrozen(so, fz);
-                    ui.Space(3);
-                    float currentMult = so.Root.transform.localScale.x;
-                    float sliderMult=ui.Slider(I18n.T("Spawner.Size"),currentMult,.5f,2f,"0.00x");
-                    if (Enabled && !Mathf.Approximately(sliderMult, currentMult)) SetScale(so, new Vector3(sliderMult, sliderMult, sliderMult));
-                    ui.Space(4);
-                    GUILayout.BeginHorizontal();
-                    if (ui.SmallBtn(I18n.T("Spawner.Respawn"), ui.TA, Color.white) && Enabled) Respawn(so);
-                    if (ui.SmallBtn(I18n.T("Spawner.Delete"), ui.TR, Color.white) && Enabled) DeleteObject(so);
-                    GUILayout.EndHorizontal();
-                    ui.EndCard();
-                }
-                MenuUI.ControlEndScrollView();
+                    if (_objects[i].Root == null) { if (!string.IsNullOrEmpty(_objects[i].SavedState)) _unresolvedObjects.Add(_objects[i].SavedState); _objects.RemoveAt(i); }
+            ui.Section(I18n.T("Spawner.Objects") + " · " + _objects.Count);
+            ui.Label(I18n.T(_objects.Count == 0 ? "Spawner.NoObjects" : "Spawner.AutoSaved"), Theme.Text, 9);
+            pages = PageCount(_objects.Count, ObjectsPerPage);
+            _objectPage = Mathf.Clamp(_objectPage, 0, pages - 1);
+            SpawnedObject removed = null;
+            // The newest first.
+            for (int n = _objectPage * ObjectsPerPage; n < Mathf.Min(_objects.Count, (_objectPage + 1) * ObjectsPerPage); n++)
+            {
+                var so = _objects[_objects.Count - 1 - n];
+                if (so.Root == null) continue;
+                ui.BeginCard();
+                GUILayout.BeginHorizontal();
+                ui.Label(so.Root.name, Theme.Accent, 11, true);
+                GUILayout.FlexibleSpace();
+                ui.Label(so.HeldBy != null ? I18n.T("Spawner.HeldBy") : I18n.T("Spawner.Free"), so.HeldBy != null ? Theme.Green : Theme.Dim, 9);
+                GUILayout.EndHorizontal();
+                bool fz = ui.Toggle(I18n.T("Spawner.Frozen"), so.Frozen, 90f); if (fz != so.Frozen && Enabled) SetFrozen(so, fz);
+                float currentMult = so.Root.transform.localScale.x;
+                float sliderMult=ui.Slider(I18n.T("Spawner.Size"),currentMult,.5f,2f,"0.00x");
+                if (Enabled && !Mathf.Approximately(sliderMult, currentMult)) SetScale(so, new Vector3(sliderMult, sliderMult, sliderMult));
+                GUILayout.BeginHorizontal();
+                if (ui.SmallBtn(I18n.T("Spawner.Respawn"), ui.TA, Color.white) && Enabled) Respawn(so);
+                GUILayout.Space(8f*UI.Scale);
+                if (ui.SmallBtn(I18n.T("Spawner.Delete"), ui.TR, Color.white) && Enabled) removed = so;
+                GUILayout.EndHorizontal();
+                ui.EndCard();
             }
-            ui.EndCard();
+            if (layout) _shownObjectPages = pages;
+            if (_shownObjectPages > 1) _objectPage = ui.PlaylistPager(Mathf.Min(_objectPage, pages - 1), pages);
+
+            ui.Space(4);
+            ui.DrawExplorerButton("GorillaSpawners");
+            if (ui.Btn(I18n.T("Spawner.FindObjects"), ui.TB3, Theme.Text))
+                Application.OpenURL("https://github.com/MATTRAX64/UltimateMenu/tree/main/GorillaSpawners_3D_Objects");
+
+            // One card more or less: done before the next drawing.
+            if (removed != null) ui.Later(() => DeleteObject(removed));
+            else if (wanted != null && Enabled) ui.Later(() => SpawnInFront(wanted));
         }
     }
 
+    // One object placed in the map.
     public class SpawnedObject
     {
         public string SavedState;
@@ -888,9 +863,10 @@ namespace UltimateMenu
     using Photon.Realtime;
     using UnityEngine;
 
+    // Shares the objects with other UltimateMenu players.
     public partial class GorillaSpawners
     {
-        const string ObjectsKey="UltimateMenu.Objects1";
+        internal const string ObjectsKey="UltimateMenu.Objects1";
         const int MaxReplicas=48;
         const int MaxPublishedObjects=15;
         const string ObjectPosesKey="UltimateMenu.ObjectPoses1";
@@ -1221,6 +1197,7 @@ namespace UltimateMenu
 {
     using System;
 
+    // Pulls a held object to the hand without shaking.
     internal static class GrabSpring
     {
         internal const float MaxAcceleration=180f,MaxSpeed=12f;
@@ -1241,6 +1218,7 @@ namespace UltimateMenu
     using System.IO;
     using System.Text;
 
+    // Last known position of a shared object.
     internal sealed class SharedObjectState
     {
         public int Id;
@@ -1249,6 +1227,7 @@ namespace UltimateMenu
         public float[] Bounds=new float[]{0,0,0,1,1,1};
     }
 
+    // Packs an object to send it to the other players.
     internal static class SharedObjectPacket
     {
         internal const int MaxObjects=24, MaxBytes=8192;

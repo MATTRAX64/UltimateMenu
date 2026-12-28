@@ -11,8 +11,10 @@ using UnityEngine.XR;
 
 namespace UltimateMenu
 {
+    // Menu themes.
     public enum ThemePreset { SombreVert = 0, Clair = 1, SombreViolet = 2, SombreBleu = 3, Custom = 4 }
 
+    // Categories used to sort the mods.
     public enum MenuCategory
     {
         Gameplay,
@@ -28,6 +30,7 @@ namespace UltimateMenu
         Tracking
     }
 
+    // Menu sounds.
     public static class SoundFX
     {
         public enum Sound { Aigue, Moyen, Grave }
@@ -170,11 +173,13 @@ namespace UltimateMenu
         }
     }
 
+    // Translated names of the categories.
     public static class CategoryNames
     {
         public static string Get(MenuCategory category) => I18n.T("Category." + category.ToString());
     }
 
+    // Keyboard shortcuts of the menu and the mods.
     public static class Keys
     {
         static readonly Dictionary<string, KeyCode> _def = new Dictionary<string, KeyCode>();
@@ -191,16 +196,20 @@ namespace UltimateMenu
         public static KeyCode GetKey(string name)
         {
             KeyCode def = _def.TryGetValue(name, out var d) ? d : KeyCode.None;
-            string raw = MenuPrefs.GetString("MUM_" + name, def.ToString());
+            // The menu key is read every frame: turn the text into a key only when it changes.
+            if (!_read.TryGetValue(name, out var last) || last.Def != def)
+                _read[name] = last = new KeyRead { Pref = "MUM_" + name, Def = def, DefText = def.ToString() };
+            string raw = MenuPrefs.GetString(last.Pref, last.DefText);
+            if (last.Raw == null || raw != last.Raw) { last.Key = Parse(name, raw, def); last.Raw = raw; }
+            return last.Key;
+        }
+        sealed class KeyRead { public string Pref, DefText, Raw; public KeyCode Def, Key; }
+        static readonly Dictionary<string, KeyRead> _read = new Dictionary<string, KeyRead>();
+        static KeyCode Parse(string name, string raw, KeyCode def)
+        {
             try { var key=(KeyCode)System.Enum.Parse(typeof(KeyCode), raw);
                 return name=="KeyMenu" && (key==KeyCode.None || !System.Enum.IsDefined(typeof(KeyCode),key)) ? KeyCode.F1 : key; }
             catch { return def; }
-        }
-
-        public static void ResetKey(string name)
-        {
-            if (_def.TryGetValue(name, out var def))
-            { MenuPrefs.SetString("MUM_" + name, def.ToString()); MenuPrefs.Save(); }
         }
 
         public static IEnumerable<KeyValuePair<string, KeyCode>> All()
@@ -212,6 +221,7 @@ namespace UltimateMenu
 
     public enum Layout { Unset = 0, Azerty = 1, Qwerty = 2, Qwertz = 3, Jcuken = 4 }
 
+    // Shows the right letter for each keyboard (AZERTY, QWERTY...).
     public static class KeyLayout
     {
         public static Layout Current
@@ -303,24 +313,9 @@ namespace UltimateMenu
             return kc.ToString();
         }
 
-        public static string Display(KeyCode kc, Layout layout)
-        {
-            var table = TableFor(layout);
-            if (table != null && table.TryGetValue(kc, out string mapped)) return mapped;
-            return kc.ToString();
-        }
-
-        public static KeyCode Physical(string label, Layout layout)
-        {
-            var table = TableFor(layout);
-            if (table != null)
-                foreach (var kv in table)
-                    if (kv.Value == label) return kv.Key;
-            if (System.Enum.TryParse(label, true, out KeyCode direct)) return direct;
-            return KeyCode.None;
-        }
     }
 
+    // Saves, exports and imports the settings.
     public static class ModConfig
     {
         private static string[] _pendingLines;
@@ -328,7 +323,6 @@ namespace UltimateMenu
 
         public static void Load() => Log.Info("Config Loaded !");
         public static void Save() => MenuPrefs.Save();
-        public static void SetKey(string name, KeyCode kc) => Keys.ModifyKey(name, kc);
 
         public static void Export()
         {
@@ -404,11 +398,11 @@ namespace UltimateMenu
     }
 
     // ================================================================
-    // SETTING — représentation UNIQUE d'un réglage de mod, indépendante du
-    // rendu. Un mod déclare sa liste de Setting UNE FOIS via Page.Settings
-    // (ou MenuUI.RegisterPageWithSettings), et PC (IMGUI, souris/clavier)
-    // et VR (VRow, stick/trigger) l'affichent chacun avec leur propre
-    // contrôle, mais depuis la même source de vérité (mêmes Get/Set).
+    // SETTING: one description of a mod setting, whatever draws it.
+    // A mod lists its settings once (Page.Settings or
+    // MenuUI.RegisterPageWithSettings), then the PC (IMGUI)
+    // and VR (VRow) menus each show them with their own
+    // controls, from the same Get/Set.
     // ================================================================
     public class Setting
     {
@@ -422,7 +416,7 @@ namespace UltimateMenu
         public Action<float> SetFloat;
         public float Min, Max;
         public string Format = "0.00";
-        public float Step = 0.05f; // pas utilisé par les flèches VR (< >) et par IntSlider PC
+        public float Step = 0.05f; // not used by the VR arrows (< >) and the PC IntSlider
 
         // Toggle
         public Func<bool> GetBool;
@@ -447,7 +441,7 @@ namespace UltimateMenu
         public static Setting Info(string label, Func<string> getValueText)
             => new Setting { Type = Kind.Info, Label = label, GetValueText = getValueText };
 
-        /// <summary>Rendu PC (IMGUI), via les helpers déjà exposés par MenuUI (ui.Slider, ui.Toggle, ui.Btn...).</summary>
+        /// <summary>PC drawing (IMGUI) with the MenuUI helpers (ui.Slider, ui.Toggle, ui.Btn...).</summary>
         public void DrawPC(MenuUI ui)
         {
             switch (Type)
@@ -485,26 +479,28 @@ namespace UltimateMenu
             }
         }
 
-        /// <summary>Conversion en VRow pour le rendu VR (GorillaInterface) — même source de vérité (Get/Set).</summary>
+        /// <summary>Converts to a VRow for the VR menu (GorillaInterface), with the same Get/Set.</summary>
 
     }
 
+    // One mod page in the menu.
     public class Page
     {
         public string Icon, Title;
         public MenuCategory Category;
         public bool IsCustom;
-        public bool HasActivation = true, PinToTop;
+        public bool HasActivation = true;
+        public int TopPlace; // 0: listed in its category; 1, 2...: always first in the list, in this order
         public string DescriptionKey;
         public System.Func<bool> ReadActivation;
         public System.Action<bool> WriteActivation;
         public System.Action<MenuUI> Draw;
 
         /// <summary>
-        /// Liste de réglages unifiés (optionnelle). Quand elle est renseignée, PC ET VR
-        /// s'en servent automatiquement pour afficher les MÊMES paramètres, avec des
-        /// contrôles adaptés à chaque plateforme (slider souris vs stick+flèches, etc.),
-        /// sans que le mod ait à écrire deux fois son code de réglages.
+        /// Shared settings (optional). When set, the PC and VR menus both use them
+        /// to show the same settings with controls
+        /// suited to each one (mouse slider or stick and arrows),
+        /// so a mod writes its settings only once.
         /// </summary>
         public List<Setting> Settings = new List<Setting>();
 
@@ -512,7 +508,8 @@ namespace UltimateMenu
                     MenuCategory category = MenuCategory.Gameplay, bool isCustom = false)
         { Icon = icon; Title = title; Draw = draw; Category = category; IsCustom = isCustom; }
 
-        string PrefKey => "MUM_ModEnabled_" + Title;
+        string PrefKey => _prefKey ??= "MUM_ModEnabled_" + Title;
+        string _prefKey;
 
         public bool Enabled
         {
@@ -526,12 +523,28 @@ namespace UltimateMenu
         }
     }
 
+    // The menu itself: windows, tabs, home page, mod pages and settings.
     [DefaultExecutionOrder(10000)]
     public partial class MenuUI : MonoBehaviour
     {
         public static MenuUI Instance { get; private set; }
 
         private List<Page> _pages = new List<Page>();
+        // Asked many times per frame by every mod. When two pages share a title, the first one counts.
+        readonly Dictionary<string, Page> _pageByTitle = new Dictionary<string, Page>();
+        void AddPage(Page page) { _pages.Add(page); if (page.Title != null && !_pageByTitle.ContainsKey(page.Title)) _pageByTitle[page.Title] = page; }
+        Page PageOf(string title) => title != null && _pageByTitle.TryGetValue(title, out var page) ? page : null;
+
+        // In the headset a press arrives while the page is being measured. A change that adds or removes rows waits for the
+        // next frame, otherwise the drawing step finds more rows than were measured and the menu closes.
+        readonly List<System.Action> _later = new List<System.Action>();
+        internal void Later(System.Action change) => _later.Add(change);
+        void RunLater()
+        {
+            if (_later.Count == 0) return;
+            var changes = _later.ToArray(); _later.Clear();
+            foreach (var change in changes) try { change(); } catch (Exception e) { Log.Err("Menu change", e); }
+        }
         private int _nav = -1;
         private Vector2 _scrollModes, _scrollPage;
         private bool _visible;
@@ -542,7 +555,6 @@ namespace UltimateMenu
         private Vector2 _dragTarget;
         private bool _dragSettling;
         private int _lastScreenW, _lastScreenH;
-        private bool _themeOpen;
         private bool _langOpen;
         private bool _fontOpen;
 
@@ -555,14 +567,14 @@ namespace UltimateMenu
 
         static readonly Dictionary<string, string> ModIconNames = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["Audio - Volume et micro"] = "Sound", ["Camera.Title"] = "Camera", ["Casting.Title"] = "Casting",
+            ["Camera.Title"] = "Camera",
             ["Discord.Title"] = "Discord", ["Face.Title"] = "Face", ["FaceTracking.Title"] = "FaceTracking",
-            ["Mocap.Title"] = "MotionCapture", ["Miror.Title"] = "Mirror", ["Names.Title"] = "Person",
+            ["Mocap.Title"] = "MotionCapture", ["Names.Title"] = "Person",
             ["NameTags.Title"] = "NameTag", ["UltimateMenu - Multijoueur"] = "Network",
             ["GorillaOptimizer"] = "Performance", ["Playlist.Title"] = "Music", ["Rooms.Title"] = "Rooms",
-            ["Ragdoll.Title"] = "Ragdoll", ["Shader.Title"] = "VisualEffects", ["Spawner.Title"] = "StatCube",
-            ["Stream.Title"] = "Stream", ["Texts.Title"] = "TextOverlay", ["Tracking.Title"] = "Tracking",
-            ["TimeWeather.Title"] = "Weather", ["Voice.Title"] = "Voice"
+            ["Ragdoll.Title"] = "Ragdoll", ["Lumo.Title"] = "Sun", ["Spawner.Title"] = "StatCube",
+            ["Texts.Title"] = "TextOverlay", ["Tracking.Title"] = "Tracking",
+            ["Voice.Title"] = "Voice"
         };
 
         static int NavigationIcon(string name) => Array.IndexOf(NavigationIconNames, name);
@@ -587,12 +599,11 @@ namespace UltimateMenu
         private float _modesContentH = 1f;
         private float _pageContentH = 1f;
 
-        // URL du Patreon, utilisée par le bouton Donate du footer
+        // Patreon URL, used by the Donate button of the footer
         private const string DonateUrl = "https://www.patreon.com/cw/MATTRAXER64xp";
 
-        // NOTE (refactor) : GorillaInterface (menu VR in-game) est désormais une capacité
-        // native de MenuUI plutôt qu'un mod séparé. Elle est instanciée ici et tourne en
-        // permanence tant que MenuUI existe — elle n'apparaît plus dans GetAllPagesSorted().
+        // GorillaInterface (the in-game VR menu) is part of MenuUI, not a separate mod.
+        // It is created here and runs as long as MenuUI exists.
         private GorillaInterface _gorillaInterface;
 
         void Awake()
@@ -613,9 +624,8 @@ namespace UltimateMenu
             RebuildTex();
             LoadNavigationIcons();
 
-            // Instanciation de la capacité VR native : un composant dédié sur un GameObject
-            // séparé (persistant), démarré et piloté depuis MenuUI plutôt que déclaré comme
-            // un mod à part dans la liste.
+            // Creates the VR menu: its own component on a separate
+            // persistent GameObject, started and driven by MenuUI.
             _gorillaInterface = GorillaInterface.Instance;
             if (_gorillaInterface == null)
             {
@@ -624,19 +634,13 @@ namespace UltimateMenu
                 _gorillaInterface = giGO.AddComponent<GorillaInterface>();
             }
 
-            // NOTE : plus de RegisterPage ici — GorillaInterface fait maintenant partie
-            // intégrante de MenuUI. Ses réglages ("Technique") sont dessinés directement
-            // dans l'Accueil PC (voir DrawHome) et dans la section "Interface VR" de
-            // l'Accueil VR, jamais dans la liste des mods PC ni VR.
+            // No RegisterPage here: GorillaInterface is part of MenuUI.
+            // Its settings are drawn in the PC home page (DrawHome)
+            // and in the "VR interface" section of the VR home page,
+            // never in the list of mods.
         }
 
         void Start() { ComputeRect(); }
-
-        public void ApplyWindowPreferences()
-        {
-            _scale = MenuPrefs.GetFloat("MUM_UIScale", 1f);
-            ComputeRect();
-        }
 
         void OnDestroy()
         {
@@ -647,7 +651,6 @@ namespace UltimateMenu
             ReleaseVrTexture();
             FrostedBackdrop.Dispose();
             VectorGlassUI.Dispose();
-            if (_colorWheelTexture != null) Destroy(_colorWheelTexture);
             foreach (var icon in _navigationIcons) if (icon != null) Destroy(icon);
             if (_scrollSkin != null) Destroy(_scrollSkin);
         }
@@ -665,47 +668,42 @@ namespace UltimateMenu
         }
 
         public void RegisterPage(string icon, string title, System.Action<MenuUI> draw, MenuCategory category = MenuCategory.Gameplay)
-            => _pages.Add(new Page(icon, title, draw, category, false));
+            => AddPage(new Page(icon, title, draw, category, false));
         public void RegisterPage(string icon, string title, System.Action<MenuUI> draw, MenuCategory category, bool isCustom)
-            => _pages.Add(new Page(icon, title, draw, category, isCustom));
+            => AddPage(new Page(icon, title, draw, category, isCustom));
         public void RegisterPage(string title, System.Action<MenuUI> draw, MenuCategory category = MenuCategory.Gameplay, bool hasActivation = true)
-            => _pages.Add(new Page("", title, draw, category, false) { HasActivation = hasActivation });
+            => AddPage(new Page("", title, draw, category, false) { HasActivation = hasActivation });
 
         /// <summary>
-        /// Enregistre une page à partir d'une liste de Setting UNIQUEMENT : PC et VR
-        /// affichent automatiquement les mêmes réglages (mêmes Get/Set), chacun avec son
-        /// propre contrôle. Aucun code de rendu à écrire pour le mod. `draw` reste possible
-        /// en plus (contenu libre affiché avant les Settings) mais n'est pas requis.
+        /// Registers a page from a list of Setting only: the PC and VR menus
+        /// show the same settings (same Get/Set), each with its own
+        /// control. `draw` can still add free content
+        /// before the settings, but is not required.
         /// </summary>
         public void RegisterPageWithSettings(string title, List<Setting> settings, MenuCategory category = MenuCategory.Gameplay, System.Action<MenuUI> draw = null)
         {
             var page = new Page("", title, draw, category, false);
             page.Settings = settings ?? new List<Setting>();
-            _pages.Add(page);
+            AddPage(page);
         }
 
         public void ConfigurePageActivation(string title, System.Func<bool> read, System.Action<bool> write, string description)
         {
-            var page=_pages.FirstOrDefault(p=>p.Title==title);
+            var page=PageOf(title);
             if(page==null)return;
-            page.HasActivation=true;page.PinToTop=true;page.ReadActivation=read;page.WriteActivation=write;page.DescriptionKey=description;
+            page.HasActivation=true;page.ReadActivation=read;page.WriteActivation=write;page.DescriptionKey=description;
+        }
+
+        public void PlaceOnTop(string title, int place)
+        {
+            var page = PageOf(title);
+            if (page != null) page.TopPlace = place;
         }
 
         public bool IsModEnabled(string title)
         {
-            var page = _pages.FirstOrDefault(p => p.Title == title);
+            var page = PageOf(title);
             return page != null ? page.Enabled : MenuPrefs.GetInt("MUM_ModEnabled_" + title, 0) == 1;
-        }
-
-        public List<Page> GetAllPagesSorted()
-        {
-            var sorted = new List<Page>(_pages);
-            sorted.Sort((a, b) =>
-            {
-                int catCmp = a.Category.CompareTo(b.Category);
-                return catCmp != 0 ? catCmp : string.Compare(I18n.T(a.Title), I18n.T(b.Title), System.StringComparison.OrdinalIgnoreCase);
-            });
-            return sorted;
         }
 
         public void StartRebind(string keyName)
@@ -715,12 +713,34 @@ namespace UltimateMenu
             { _vrKeyboardTarget = "@rebind"; _vrFocus = null; }
         }
 
+        // Until the menu is opened once, on the PC or in the headset, the help that says how to open it stays.
+        const string OpenedPref = "MUM_OpenedOnce";
+        internal static bool OpenedOnce => MenuPrefs.HasKey(OpenedPref) ? MenuPrefs.GetInt(OpenedPref, 0) == 1 : I18n.HasLanguageChoice;
+        internal static void MarkOpened()
+        {
+            if (MenuPrefs.GetInt(OpenedPref, 0) == 1) return;
+            MenuPrefs.SetInt(OpenedPref, 1); MenuPrefs.Save();
+        }
+        internal bool ScreenOpen => _visible;
+        bool _replayHelp;
+        // Closes the menu and shows the first-start help again, on the PC and in the headset.
+        void ReplayHelp()
+        {
+            _replayHelp = false;
+            if (_visible && _animOpening) ToggleVisible();
+            _gorillaInterface?.RestartTutorial();
+            MenuPrefs.SetInt(OpenedPref, 0); MenuPrefs.Save();
+            foreach (var old in FindObjectsByType<Notif>(FindObjectsSortMode.None)) Destroy(old);
+            gameObject.AddComponent<Notif>();
+        }
+
         public void ToggleVisible()
         {
             bool willOpen = !_visible || !_animOpening;
             SoundFX.PlaySound(willOpen ? "Aigue" : "Grave");
             if (willOpen)
             {
+                MarkOpened();
                 _visible = true;
                 _animOpening = true;
                 ComputeRect();
@@ -768,8 +788,10 @@ namespace UltimateMenu
             MenuPrefs.Save();
         }
 
+        float _nextLayoutCheck;
         void Update()
         {
+            RunLater();
             if (_dragging || _dragSettling)
             {
                 float blend = MenuStyle.FastInterface ? 1f : 1f - Mathf.Exp(-Time.unscaledDeltaTime / .045f);
@@ -781,7 +803,8 @@ namespace UltimateMenu
                     SavePosition();
                 }
             }
-            KeyLayout.DetectAndApply();
+            if (Time.unscaledTime >= _nextLayoutCheck) { _nextLayoutCheck = Time.unscaledTime + 1f; KeyLayout.DetectAndApply(); }
+            if (_replayHelp) ReplayHelp();
 
             var vrInterface = GorillaInterface.Instance;
             if ((_visible || (vrInterface != null && vrInterface.CastRequested)) && (Screen.width != _lastScreenW || Screen.height != _lastScreenH))
@@ -796,7 +819,6 @@ namespace UltimateMenu
                     _visible = false;
                 }
 
-
             }
 
             _keyMenu = Keys.GetKey("KeyMenu");
@@ -804,7 +826,7 @@ namespace UltimateMenu
             if (keyboard == null) return;
 
             Key menuKey = ToInputKey(_keyMenu);
-            if (menuKey != Key.None && keyboard[menuKey]?.wasPressedThisFrame == true) ToggleVisible();
+            if (menuKey != Key.None && !(Typing && menuKey <= Key.Digit0) && keyboard[menuKey]?.wasPressedThisFrame == true) ToggleVisible();
 
             if (WaitingKey && _vrKeyboardTarget != "@rebind")
             {
@@ -826,7 +848,13 @@ namespace UltimateMenu
             }
         }
 
+        static readonly Dictionary<KeyCode, Key> InputKeys = new Dictionary<KeyCode, Key>();
         static Key ToInputKey(KeyCode kc)
+        {
+            if (!InputKeys.TryGetValue(kc, out Key key)) InputKeys[kc] = key = FindInputKey(kc);
+            return key;
+        }
+        static Key FindInputKey(KeyCode kc)
         {
             string n = kc.ToString();
             if (n.Length == 1 && char.IsLetter(n[0]))
@@ -884,7 +912,8 @@ namespace UltimateMenu
         static KeyCode FromInputKey(Key k)
         {
             if (k >= Key.A && k <= Key.Z) return KeyCode.A + (k - Key.A);
-            if (k >= Key.Digit0 && k <= Key.Digit9) return KeyCode.Alpha0 + (k - Key.Digit0);
+            if (k == Key.Digit0) return KeyCode.Alpha0;
+            if (k >= Key.Digit1 && k <= Key.Digit9) return KeyCode.Alpha1 + (k - Key.Digit1);
             if (k >= Key.F1 && k <= Key.F12) return KeyCode.F1 + (k - Key.F1);
             if (k >= Key.Numpad0 && k <= Key.Numpad9) return KeyCode.Keypad0 + (k - Key.Numpad0);
             switch (k)
@@ -1018,26 +1047,6 @@ namespace UltimateMenu
             SoundFX.PlaySound("Moyen");
         }
 
-        void DrawNavigationItem(Rect rect, int index, string label, bool selected)
-        {
-            bool hover = rect.Contains(Event.current.mousePosition);
-            if (selected || hover)
-            {
-                Color fill = selected ? Color.Lerp(Theme.BG3, Theme.Text, 0.12f) : Theme.BG3;
-                UI.DrawOutline(rect, new Color(Theme.Text.r, Theme.Text.g, Theme.Text.b, selected ? 0.15f : 0.05f), Mathf.RoundToInt(rect.height * 0.5f), 1f);
-                UI.DrawRounded(rect, fill, Mathf.RoundToInt(rect.height * 0.5f));
-            }
-            float iconSize = 23f * UI.Scale;
-            var iconRect = new Rect(rect.center.x - iconSize * 0.5f, rect.center.y - iconSize * 0.5f, iconSize, iconSize);
-            if (_navigationIcons[index] != null) DrawMenuIcon(iconRect, index);
-            if (_navigationIcons[index] == null)
-                GUI.Label(rect, label, UI.Sty(Theme.Text, 9, selected, TextAnchor.MiddleCenter));
-
-            if (ControlButton(rect, new GUIContent("", label), GUIStyle.none))
-                NavigateTo(index == 0 ? -1 : index == 1 ? -2 : (_selectedConfig == -3 ? -4 : _selectedConfig));
-
-        }
-
         RenderTexture _vrMenuTexture, _vrBackTexture;
         Rect _backCrop;
         Color _backTheme, _backText;
@@ -1050,12 +1059,13 @@ namespace UltimateMenu
         }
         // Draws the active menu into the desktop view or the VR render texture.
         bool _menuLayoutReady, _menuLayoutCast, _layoutTutorial, _layoutLanguage, _layoutConsent;
-        internal bool UsesOpaqueOnboarding => _layoutLanguage || _layoutConsent;
+        float _lastLayoutMiss = -10f;
+        int _layoutMisses;
         void OnGUI()
         {
             var vr = GorillaInterface.Instance;
             bool cast = vr != null && vr.CastRequested;
-            FrostedBackdrop.Request(!UsesOpaqueOnboarding && _visible && !cast && !MenuStyle.FastInterface && !MenuStyle.LegacyGlass);
+            FrostedBackdrop.Request(_visible && !cast && !MenuStyle.FastInterface && !MenuStyle.LegacyGlass);
             bool frozenCast = cast && (vr.FrozenCast || vr.ClosingCast);
             if (!cast) ReleaseVrTexture();
             if (!_visible && !cast) { _menuLayoutReady = false; _crashConsentShownAt = -1f; return; }
@@ -1101,6 +1111,7 @@ namespace UltimateMenu
                 DrawMenu(cast);
                 DrawVrKeyboard();
                 FinishVrFrame();
+                if (Event.current.type == EventType.Repaint) _typing = IsTextFocused();
                 if (renderingCast)
                 {
                     float unit = UI.Scale;
@@ -1118,7 +1129,11 @@ namespace UltimateMenu
             catch (Exception error)
             {
                 if (!cast) throw;
-                vr.FailCast(error);
+                // The drawing found more rows than were measured: the next frame is right again, so the menu stays open.
+                if (Time.unscaledTime - _lastLayoutMiss > 2f) _layoutMisses = 0;
+                _lastLayoutMiss = Time.unscaledTime;
+                if (error is ArgumentException && Event.current.type == EventType.Repaint && ++_layoutMisses <= 3) Log.Err("VR menu layout", error);
+                else vr.FailCast(error);
             }
             finally { _vrInDraw = false; _vrScrollStack.Clear(); RenderTexture.active = previousTarget; }
             if (renderingCast && _visible && _vrMenuTexture != null)
@@ -1192,56 +1207,6 @@ namespace UltimateMenu
             vr.PresentBackCast(_vrBackTexture, crop, _rect);
         }
         float _pageTransitionStarted = -100f;
-        float _crashConsentShownAt = -1f;
-        bool? _crashConsentChoice;
-
-        // Presents the reporting choice and enables its buttons after the reading delay.
-        void DrawCrashConsent(float margin, float unit)
-        {
-            float left = _rect.x + margin;
-            float width = _rect.width - 2f * margin;
-            float center = _rect.center.y;
-            GUI.Label(new Rect(left, center - 165f * unit, width, 36f * unit),
-                I18n.T("Crash.ConsentTitle"), UI.Sty(Theme.Text, 18, true, TextAnchor.MiddleCenter));
-            var bodyStyle = new GUIStyle(UI.Sty(Theme.Text, 13, false, TextAnchor.MiddleCenter)) { wordWrap = true };
-            GUI.Label(new Rect(left, center - 120f * unit, width, 68f * unit),
-                I18n.T("Crash.ConsentText"), bodyStyle);
-            GUI.Label(new Rect(left, center - 45f * unit, width, 145f * unit),
-                I18n.T("Crash.ConsentData"), bodyStyle);
-
-            float gap = 12f * unit;
-            float buttonWidth = Mathf.Min(145f * unit, (width - gap) * .5f);
-            var no = new Rect(_rect.center.x - buttonWidth - gap * .5f, center + 111f * unit, buttonWidth, 44f * unit);
-            var yes = new Rect(no.xMax + gap, no.y, buttonWidth, no.height);
-            if (_crashConsentShownAt < 0f && Event.current.type == EventType.Repaint)
-                _crashConsentShownAt = Time.unscaledTime;
-            float elapsed = _crashConsentShownAt < 0f ? 0f : Time.unscaledTime - _crashConsentShownAt;
-            const float consentDelay = 5f;
-            float fade = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - consentDelay) / .38f));
-            var reporter = CrashReporter.Instance;
-            if (reporter == null) return;
-            GUI.Label(new Rect(left, yes.yMax + 6f * unit, width, 38f * unit), reporter.LoginStatus, UI.Sty(Theme.Text, 12, false, TextAnchor.MiddleCenter));
-            var (decline, accept) = DrawConfirmationButtons(no, yes, elapsed >= consentDelay, fade,
-                I18n.T("Crash.Login"));
-            if (!decline && Event.current.type == EventType.Layout && reporter.ConfirmLogin())
-            {
-                _crashConsentChoice = true;
-                NavigateTo(-1);
-                return;
-            }
-            if (accept)
-            {
-                reporter.BeginLogin();
-                return;
-            }
-            if (decline) reporter.CancelLogin();
-            if (decline || accept)
-            {
-                _crashConsentChoice = accept && !decline;
-                NavigateTo(-1);
-            }
-        }
-
         // Draws onboarding or the selected page and commits the reporting choice on Home.
         void DrawMenu(bool cast)
         {
@@ -1252,7 +1217,6 @@ namespace UltimateMenu
                 {
                     _pageTransitionStarted = Time.unscaledTime;
                     _sectionGeneration++;
-                    _themeOpen = _pendingNav.Value == -4 && _settingsAnchor == "Core.theme_current";
                     _langOpen = _pendingNav.Value == -4 && _settingsAnchor == "Core.language";
                     if (_pendingNav.Value != -4) _settingsAnchor = null;
                 }
@@ -1301,18 +1265,13 @@ namespace UltimateMenu
                 Color panelFill = MenuStyle.Panel;
                 if (!MenuStyle.LegacyGlass && !MenuStyle.FastInterface) panelFill.a = MenuStyle.Light ? .37f : .72f;
                 else if (cast) panelFill.a = 1f;
-                if (UsesOpaqueOnboarding)
-                {
-                    panelFill.a = 1f;
-                    UI.DrawRounded(_rect, panelFill, radius);
-                }
-                else if (cast || !FrostedBackdrop.Draw(_rect, panelFill, radius))
+                if (cast || !FrostedBackdrop.Draw(_rect, panelFill, radius))
                     UI.DrawGlass(_rect, panelFill, radius, panel: true);
                 GUI.Label(new Rect(_rect.x + margin, _rect.y + 15f * unit, _rect.width - margin * 2f, 32f * unit),
                     Log.PluginName ?? "UltimateMenu", UI.Sty(Theme.Text, 18, true, TextAnchor.MiddleCenter));
 
-                if (showTutorial) { if (tutorialVr != null) DrawFirstRunTutorial(tutorialVr); return; }
-                if (_layoutLanguage) { DrawFirstRunLanguage(); return; }
+                if (showTutorial) { if (tutorialVr != null) DrawFirstRunTutorial(tutorialVr, margin, unit); return; }
+                if (_layoutLanguage) { DrawFirstRunLanguage(margin, unit); return; }
                 if (showConsent) { DrawCrashConsent(margin, unit); return; }
 
                 if (_nav == -1 && ev.type == EventType.Repaint && _crashConsentChoice.HasValue && reporter != null)
@@ -1327,7 +1286,7 @@ namespace UltimateMenu
 
                 Rect bar = new Rect(_rect.x + margin, _rect.y + 58f * unit, _rect.width - margin * 2f, 44f * unit);
                 UI.DrawGlass(bar, MenuStyle.Surface, Mathf.RoundToInt(22f * unit));
-                int activeTab = _nav == -1 ? 0 : _nav == -2 ? 1 : 2;
+                int activeTab = _nav == -1 ? 0 : _nav == -2 || _nav >= 0 ? 1 : 2; // a mod page belongs to the mods tab
                 string[] labels = { I18n.T("Core.tab_home"), I18n.T("Core.tab_modes"), I18n.T("Core.vr_settings") };
                 float tabWidth = (bar.width - 6f * unit) / 3f;
                 float selectedPosition = MenuStyle.Animate("navigation-tab", activeTab, 20f);
@@ -1340,7 +1299,7 @@ namespace UltimateMenu
                     GUI.Label(tab, labels[i], UI.Sty(i == activeTab ? MenuStyle.OnAccent : Theme.Text, 11, i == activeTab, TextAnchor.MiddleCenter));
                     if (ControlButton(tab, new GUIContent("", labels[i]), GUIStyle.none)) NavigateTo(i == 0 ? -1 : i == 1 ? -2 : -4);
                 }
-                float footerHeight = Mathf.Max(40f * unit, UI.Px(13f) + 16f * unit);
+                float footerHeight = FooterHeight(unit);
                 Rect content = new Rect(_rect.x + margin, _rect.y + 118f * unit, _rect.width - margin * 2f,
                     _rect.height - 118f * unit - footerHeight - 10f * unit);
                 float pageProgress = Mathf.Clamp01((Time.unscaledTime - _pageTransitionStarted) / 0.22f);
@@ -1350,6 +1309,7 @@ namespace UltimateMenu
                 GUI.color = new Color(pageColor.r, pageColor.g, pageColor.b, pageColor.a * pageEase);
                 GUI.enabled = pageEnabled && pageProgress >= 0.35f;
                 content.y += (1f - pageEase) * 10f * unit;
+                BeginLabelColumn();
                 GUILayout.BeginArea(content);
                 try
                 {
@@ -1367,14 +1327,9 @@ namespace UltimateMenu
                 }
                 finally { GUILayout.EndArea(); GUI.color = pageColor; GUI.enabled = pageEnabled; }
 
-                float footerY = _rect.yMax - footerHeight;
-                DrawVersionFooter(footerY, unit);
-                GUI.Label(new Rect(_rect.x + margin, footerY, 150f * unit, 20f * unit),
-                    KeyLayout.Display(_keyMenu) + "  ·  " + I18n.T("Core.close_footer"), UI.Sty(Theme.Dim, 9));
-                GUI.Label(new Rect(_rect.xMax-margin-76f*unit,footerY,76f*unit,28f*unit),FooterClock(),UI.Sty(Theme.Text,11,false,TextAnchor.MiddleRight));
+                DrawFooter(margin, unit);
                 GUI.enabled = menuInputEnabled;
                 if (restartPrompt) DrawRestartPrompt();
-
 
             }
             finally
@@ -1403,6 +1358,16 @@ namespace UltimateMenu
 
         bool _dismissRestartPrompt;
 
+        const float FooterRow = 32f; // shared by the key, the version and the clock
+        static float FooterHeight(float unit) => Mathf.Max(40f * unit, UI.Px(13f) + 16f * unit);
+        void DrawFooter(float margin, float unit)
+        {
+            float y = _rect.yMax - FooterHeight(unit);
+            DrawVersionFooter(y, unit);
+            GUI.Label(new Rect(_rect.x + margin, y, 150f * unit, FooterRow * unit),
+                KeyLayout.Display(_keyMenu) + "  ·  " + I18n.T("Core.close_footer"), UI.Sty(Theme.Dim, 9));
+            GUI.Label(new Rect(_rect.xMax - margin - 76f * unit, y, 76f * unit, FooterRow * unit), FooterClock(), UI.Sty(Theme.Text, 11, false, TextAnchor.MiddleRight));
+        }
         void DrawVersionFooter(float y, float unit)
         {
             bool test = Log.ReleaseStatusKey == "Release.Test";
@@ -1431,13 +1396,14 @@ namespace UltimateMenu
             float total = width + iconSize + gap;
             float left = Mathf.Clamp(_rect.center.x - total * .5f, minX, Mathf.Max(minX, maxX - total));
             float labelHeight = Mathf.Max(style.CalcHeight(new GUIContent(text), width), 28f * unit);
-            GUI.Label(new Rect(left, y, width, labelHeight + 4f * unit), text, style);
-            Rect versionLink = new Rect(left, y, width, labelHeight + 4f * unit);
+            float rowHeight = Mathf.Max(labelHeight, FooterRow * unit);
+            Rect versionLink = new Rect(left, y, width, rowHeight);
+            GUI.Label(versionLink, text, style);
             if (ControlButton(versionLink, new GUIContent("", "GitHub"), GUIStyle.none))
                 Application.OpenURL("https://github.com/MATTRAX64/UltimateMenu");
             if (showAction)
             {
-                Rect icon = new Rect(left + width + gap, y, iconSize, iconSize);
+                Rect icon = new Rect(left + width + gap, y + (rowHeight - iconSize) * .5f, iconSize, iconSize);
                 Color old = GUI.color;
                 GUI.color = new Color(color.r, color.g, color.b, old.a);
                 try { DrawMenuIcon(icon, NavigationIcon(ready ? "Restart" : "Download")); }
@@ -1458,12 +1424,14 @@ namespace UltimateMenu
             var box = new Rect(_rect.center.x - 180f * unit, _rect.yMax - 135f * unit, 360f * unit, 88f * unit);
             var fill = MenuStyle.Panel;
             fill.a = 1f;
-            UI.DrawRounded(box, fill, 12);
+            int radius = Mathf.RoundToInt(MenuStyle.Radius * unit);
+            UI.DrawOutline(box, new Color(Theme.Text.r, Theme.Text.g, Theme.Text.b, .16f), radius, 1f);
+            UI.DrawRounded(box, fill, radius);
             GUI.Label(new Rect(box.x, box.y, box.width, 36f * unit),
                 I18n.T("Release.RestartNow"), UI.Sty(Theme.Text, 13, true, TextAnchor.MiddleCenter));
-            var no = new Rect(box.x + 12f * unit, box.y + 40f * unit, 162f * unit, 36f * unit);
-            var yes = new Rect(box.x + 186f * unit, no.y, no.width, no.height);
-            var (decline, accept) = DrawConfirmationButtons(no, yes, true, 1f);
+            var no = new Rect(box.x + 12f * unit, box.y + 40f * unit, 164f * unit, 36f * unit);
+            var yes = new Rect(no.xMax + 8f * unit, no.y, no.width, no.height);
+            bool decline = ButtonAt(no, I18n.T("Crash.ConsentNo"), false), accept = ButtonAt(yes, I18n.T("Crash.ConsentYes"), true);
             if (decline)
             {
                 _dismissRestartPrompt = true;
@@ -1516,19 +1484,19 @@ namespace UltimateMenu
         bool _pcBarDragging;
         int _pcScrollFrame = -1;
         bool _pcScrollExpectedValid;
+        const float WheelSpeed = 260f; // the same on every page
         Vector2 SmoothPcScroll(Vector2 scroll, Rect outerRect)
         {
             if (_vrInDraw) { _pcScrollVelocity = 0f; _pcScrollExpectedValid = false; return scroll; }
-            float wheelScale = _nav == -2 ? .25f : 1f;
             var ev = Event.current;
             Rect viewport = new Rect(GUIUtility.GUIToScreenPoint(Vector2.zero), outerRect.size);
             Vector2 mouse = GUIUtility.GUIToScreenPoint(ev.mousePosition);
             if (MenuStyle.FastInterface)
             {
                 _pcScrollVelocity = 0f; _pcScrollExpectedValid = false;
-                if (_nav == -2 && ev.type == EventType.ScrollWheel && viewport.Contains(mouse))
+                if (ev.type == EventType.ScrollWheel && viewport.Contains(mouse))
                 {
-                    scroll.y = Mathf.Max(0f, scroll.y + ev.delta.y * (650f / 9f) * wheelScale * UI.Scale);
+                    scroll.y = Mathf.Max(0f, scroll.y + ev.delta.y * (WheelSpeed / 9f) * UI.Scale);
                     ev.Use();
                 }
                 return scroll;
@@ -1536,7 +1504,7 @@ namespace UltimateMenu
             if (ev.type == EventType.MouseDown) { _pcScrollVelocity = 0f; _pcScrollExpectedValid = false; }
             if (ev.type == EventType.ScrollWheel && viewport.Contains(mouse))
             {
-                _pcScrollVelocity = Mathf.Clamp(_pcScrollVelocity + ev.delta.y * 650f * wheelScale * UI.Scale, -4000f * wheelScale * UI.Scale, 4000f * wheelScale * UI.Scale);
+                _pcScrollVelocity = Mathf.Clamp(_pcScrollVelocity + ev.delta.y * WheelSpeed * UI.Scale, -4000f * UI.Scale, 4000f * UI.Scale);
                 _pcScrollExpectedValid = false;
                 ev.Use();
             }
@@ -1618,7 +1586,7 @@ namespace UltimateMenu
             Space(4);
             Label(I18n.T("Core.glass_welcome"), Theme.Text, 25, true);
             Space(20);
-            DrawHomeOverview(_pages.Count, _pages.Count(page => page.Enabled));
+            DrawHomeOverview(_pages.Count, _pages.Count(page => !page.HasActivation || page.Enabled)); // a page without a switch is always on
             Space(18);
             DrawHomeShortcut(1, I18n.T("Core.mods_list"), I18n.T("Core.glass_mods_hint"), -2);
             Space(8);
@@ -1627,44 +1595,55 @@ namespace UltimateMenu
             Label(I18n.T("Core.quick_access"), Theme.Dim, 9);
             Space(6);
 
-            DrawQuickToggle(I18n.T("Core.quick_vr"), MenuPrefs.GetInt("MUM_VREnabled", 1) == 1, value => {
-                MenuPrefs.SetInt("MUM_VREnabled", value ? 1 : 0);
-                if (!value) GorillaInterface.Instance?.CloseCast();
-            }, 9);
-            DrawQuickAction(I18n.T("Core.language"), LangName(I18n.Current), () => { _langOpen = true; _settingsAnchor = "Core.language"; NavigateTo(-4); }, 11);
-            DrawQuickAction(I18n.T("Core.quick_theme"), ThemeName(Theme.Current), () => { _themeOpen = true; _settingsAnchor = "Core.theme_current"; NavigateTo(-4); }, Theme.Current == ThemePreset.Clair ? 12 : 13);
-            Space(8);
+            DrawQuickMod("UltimateMenu - Multijoueur");
+            DrawQuickMod("Lumo.Title");
+            DrawQuickAction(I18n.T("Core.quick_theme"), ThemeName(Theme.Current), () => { _settingsAnchor = "Core.quick_theme"; NavigateTo(-4); }, Theme.Current == ThemePreset.Clair ? 12 : 13);
             ExpandableSection(I18n.T("Core.home_news"), string.IsNullOrEmpty(Log.PublishedVersion) ? "" : "v" + Log.PublishedVersion, ref _newsOpen, () =>
             {
                 bool hasNotes = !string.IsNullOrWhiteSpace(Log.ReleaseNotes);
                 if (hasNotes) DrawReleaseMarkdown(Log.ReleaseNotes, I18n.T("Core.home_news"));
                 else Label(I18n.T("Core.home_news_empty"), Theme.Dim, 10);
             });
-            Space(14);
             DrawSupporters();
-            Label(I18n.T("Core.home_author"), Theme.Dim, 9);
             EndCustomScroll(_scrollPage, outerRect, ref _homeContentH, 1);
         }
 
-        void DrawQuickToggle(string label, bool value, Action<bool> change, int icon = -1)
+        // A main mod: the switch turns it on, the rest of the line opens its page.
+        void DrawQuickMod(string title)
         {
-            Rect row = GUILayoutUtility.GetRect(GUIContent.none, GUIStyle.none, GUILayout.Height(39f * UI.Scale), GUILayout.ExpandWidth(true));
+            int index = _pages.FindIndex(page => page.Title == title);
+            if (index < 0) return;
+            var mod = _pages[index];
+            Rect row = GUILayoutUtility.GetRect(GUIContent.none, UI.RowStyle, GUILayout.Height(39f * UI.Scale), GUILayout.ExpandWidth(true));
             UI.DrawGlass(row, MenuStyle.Surface, Mathf.RoundToInt(row.height * 0.5f));
-            if (icon >= 0) DrawMenuIcon(new Rect(row.x + 12f * UI.Scale, row.center.y - 9f * UI.Scale, 18f * UI.Scale, 18f * UI.Scale), icon);
-            GUI.Label(new Rect(row.x + (icon >= 0 ? 39f : 13f) * UI.Scale, row.y, row.width - 98f * UI.Scale, row.height), label, UI.Sty(Theme.Text, 10, false, TextAnchor.MiddleLeft));
-            DrawSwitchAt(new Rect(row.xMax - 59f * UI.Scale, row.y + 8f * UI.Scale, 46f * UI.Scale, 23f * UI.Scale), value);
-            if (ControlButton(row, new GUIContent("", label), GUIStyle.none)) change(!value);
-            Space(5);
+            DrawMenuIcon(new Rect(row.x + 12f * UI.Scale, row.center.y - 9f * UI.Scale, 18f * UI.Scale, 18f * UI.Scale), NavigationIcon(ModIconNames[title]));
+            float arrow = 14f * UI.Scale, right = row.xMax - 12f * UI.Scale - arrow;
+            var toggle = new Rect(right - 58f * UI.Scale, row.center.y - 11.5f * UI.Scale, 46f * UI.Scale, 23f * UI.Scale);
+            GUI.Label(new Rect(row.x + 39f * UI.Scale, row.y, toggle.x - row.x - 45f * UI.Scale, row.height), I18n.T(title), UI.Sty(Theme.Text, 10, false, TextAnchor.MiddleLeft));
+            UI.DrawChevron(new Rect(right, row.center.y - arrow * .5f, arrow, arrow), 0f, Theme.Text);
+            if (mod.HasActivation)
+            {
+                DrawSwitchAt(toggle, mod.Enabled);
+                if (ControlButton(toggle, new GUIContent("", title + ": quick toggle"), GUIStyle.none))
+                {
+                    mod.Enabled = !mod.Enabled;
+                    SoundFX.PlaySound(mod.Enabled ? "Aigue" : "Grave");
+                }
+            }
+            bool open = ControlButton(new Rect(row.x, row.y, toggle.x - row.x - 4f * UI.Scale, row.height), new GUIContent("", title + ": quick"), GUIStyle.none);
+            if (ControlButton(new Rect(toggle.xMax + 4f * UI.Scale, row.y, row.xMax - toggle.xMax - 4f * UI.Scale, row.height), new GUIContent("", title + ": quick settings"), GUIStyle.none) || open) NavigateTo(index);
         }
+
         void DrawQuickAction(string label, string value, Action action, int icon = -1)
         {
-            Rect row = GUILayoutUtility.GetRect(GUIContent.none, GUIStyle.none, GUILayout.Height(39f * UI.Scale), GUILayout.ExpandWidth(true));
+            Rect row = GUILayoutUtility.GetRect(GUIContent.none, UI.RowStyle, GUILayout.Height(39f * UI.Scale), GUILayout.ExpandWidth(true));
             UI.DrawGlass(row, MenuStyle.Surface, Mathf.RoundToInt(row.height * 0.5f));
             if (icon >= 0) DrawMenuIcon(new Rect(row.x + 12f * UI.Scale, row.center.y - 9f * UI.Scale, 18f * UI.Scale, 18f * UI.Scale), icon);
             GUI.Label(new Rect(row.x + (icon >= 0 ? 39f : 13f) * UI.Scale, row.y, row.width * 0.4f - 26f * UI.Scale, row.height), label, UI.Sty(Theme.Text, 10, false, TextAnchor.MiddleLeft));
-            GUI.Label(new Rect(row.x + row.width * 0.4f, row.y, row.width * 0.6f - 18f * UI.Scale, row.height), value + "  ›", UI.Sty(Theme.Dim, 10, false, TextAnchor.MiddleRight));
+            float arrow = 14f * UI.Scale, right = row.xMax - 12f * UI.Scale - arrow;
+            UI.DrawChevron(new Rect(right, row.center.y - arrow * .5f, arrow, arrow), 0f, Theme.Text);
+            GUI.Label(new Rect(row.x + row.width * 0.4f, row.y, right - 10f * UI.Scale - row.x - row.width * 0.4f, row.height), value, UI.Sty(Theme.Dim, 10, false, TextAnchor.MiddleRight));
             if (ControlButton(row, new GUIContent("", label), GUIStyle.none)) action();
-            Space(5);
         }
 
         void DrawHomeShortcut(int icon, string title, string subtitle, int target)
@@ -1682,46 +1661,20 @@ namespace UltimateMenu
             if (ControlButton(row, new GUIContent("", title), GUIStyle.none)) NavigateTo(target);
         }
 
-        void DrawGlassLookPicker()
-        {
-            float scale = UI.Scale;
-            Rect track = GUILayoutUtility.GetRect(1f, 37f * scale, GUILayout.ExpandWidth(true));
-            UI.DrawGlass(track, MenuStyle.Input, Mathf.RoundToInt(track.height / 2f));
-            float width = track.width / 2f;
-            int current = MenuStyle.LegacyGlass ? 1 : 0;
-            float slide = MenuStyle.Animate("settings.glass.look", current, 17f);
-            Rect thumb = new Rect(track.x + width * slide + 3f * scale, track.y + 3f * scale, width - 6f * scale, track.height - 6f * scale);
-            UI.DrawGlass(thumb, Theme.Accent, Mathf.RoundToInt(thumb.height / 2f));
-            for (int i = 0; i < 2; i++)
-            {
-                Rect segment = new Rect(track.x + width * i, track.y, width, track.height);
-                bool selected = i == current;
-                string label = i == 0 ? "1.8" : "1.7";
-                DrawSingleLineLabel(segment, label, UI.Sty(selected ? MenuStyle.OnAccent : Theme.Text, 10, true, TextAnchor.MiddleCenter));
-                if (ControlButton(segment, new GUIContent("", label), GUIStyle.none) && (!selected || MenuStyle.FastInterface))
-                {
-                    MenuStyle.LegacyGlass = i == 1;
-                    MenuPrefs.SetInt("MUM_LegacyGlass", i == 1 ? 1 : 0);
-                    if (MenuStyle.FastInterface) { MenuStyle.FastInterface = false; MenuPrefs.SetInt("MUM_FastInterface", 0); }
-                    MenuPrefs.Save();
-                    SoundFX.PlaySound("Moyen");
-                }
-            }
-        }
-
+        static readonly string[] GlassLooks = { "1.9", "1.7" };
         string _settingsAnchor;
         bool _newsOpen;
-        bool _settingsWaitingKey;
+        bool _settingsWaitingKey, _settingsBold;
         string? _settingsLastKey;
         void DrawPreferences(Rect outerRect)
         {
             _scrollSettings = BeginCustomScroll(_scrollSettings, outerRect, _settingsContentH);
 
-            Space(8); Section(I18n.T("Core.personalization"));
+            Section(I18n.T("Core.personalization"));
             BeginCard();
             float scale = UI.Scale;
-            var sizeStyle = UI.Sty(Theme.Text, 11, false, TextAnchor.MiddleLeft);
-            var scaleStyle = UI.Sty(Theme.Text, 11, true, TextAnchor.MiddleCenter);
+            var sizeStyle = UI.Sty(Theme.Text, 10, false, TextAnchor.MiddleLeft);
+            var scaleStyle = UI.Sty(Theme.Text, 10, true, TextAnchor.MiddleCenter);
             string sizeLabel = I18n.T("Core.size_label");
             string scaleLabel = _scale.ToString("0.0x");
             float buttonSize = StandardRoundBtnSize;
@@ -1729,12 +1682,11 @@ namespace UltimateMenu
             float valueWidth = Mathf.Max(40f * scale, scaleStyle.CalcSize(new GUIContent(scaleLabel)).x);
             float rowHeight = Mathf.Max(buttonSize, sizeStyle.lineHeight + 4f * scale);
             Rect row = GUILayoutUtility.GetRect(0f, rowHeight, GUILayout.ExpandWidth(true));
-            float labelWidth = Mathf.Min(sizeStyle.CalcSize(new GUIContent(sizeLabel)).x,
-                Mathf.Max(0f, row.width - 2f * buttonSize - valueWidth - 3f * gap));
-            DrawSingleLineLabel(new Rect(row.x, row.y, labelWidth, row.height), sizeLabel, sizeStyle);
-            Rect minus = new Rect(row.x + labelWidth + gap, row.center.y - buttonSize * .5f, buttonSize, buttonSize);
-            Rect value = new Rect(minus.xMax + gap, row.y, valueWidth, row.height);
-            Rect plus = new Rect(value.xMax + gap, minus.y, buttonSize, buttonSize);
+            // Buttons on the right edge, like the other rows.
+            Rect plus = new Rect(row.xMax - buttonSize, row.center.y - buttonSize * .5f, buttonSize, buttonSize);
+            Rect value = new Rect(plus.x - gap - valueWidth, row.y, valueWidth, row.height);
+            Rect minus = new Rect(value.x - gap - buttonSize, plus.y, buttonSize, buttonSize);
+            DrawSingleLineLabel(new Rect(row.x, row.y, Mathf.Max(0f, minus.x - gap - row.x), row.height), Caption(sizeLabel), sizeStyle);
             DrawSingleLineLabel(value, scaleLabel, scaleStyle);
             bool decrease = IconButton(minus, 5, "-");
             bool increase = IconButton(plus, 6, "+");
@@ -1752,20 +1704,45 @@ namespace UltimateMenu
             if (Event.current.type == EventType.Layout)
             {
                 _settingsWaitingKey = WaitingKey;
+                _settingsBold = UI.HasBold(UI.FontFamily);
                 _settingsLastKey = _keyHistory.Count > 0 ? _keyHistory[0] : null;
             }
             if (_settingsWaitingKey) { Label(I18n.T("Core.waiting_key"), Theme.Accent, 12, true); if (Btn(I18n.T("Core.cancel"), TB3, Color.white)) { WaitingKey = false; RebindTarget = null; } }
             else { if (RebindBtn(I18n.T("Core.menu_key"), _keyMenu)) StartRebind("KeyMenu"); }
             if (_settingsLastKey != null) { Space(4); Label(I18n.T("Core.last_key") + " " + _settingsLastKey, Theme.Accent, 10, true); }
+            Space(4);
+            SoundFX.Volume = Slider(I18n.T("Core.sound_volume_label"), SoundFX.Volume, 0f, 1f, "0.00", 120f);
             EndCard();
 
-            Space(6);
+            Section(I18n.T("Category.Apparence"));
+            BeginCard();
+            Label(I18n.T("Core.quick_theme"), Theme.Text, 11, true);
+            if (Event.current.type == EventType.Repaint) ScrollToAnchor(I18n.T("Core.quick_theme"), GUILayoutUtility.GetLastRect().y);
+            DrawThemeChoices();
+            EndCard();
 
             BeginCard();
             Label(I18n.T("Core.glass_look"), Theme.Text, 11, true);
-            DrawGlassLookPicker();
+            int look = MenuStyle.FastInterface ? -1 : MenuStyle.LegacyGlass ? 1 : 0;
+            int chosenLook = ModePicker(GlassLooks, look, 2);
+            // The blur below appears or goes away: done before the next drawing.
+            if (chosenLook != look) Later(() =>
+            {
+                MenuStyle.LegacyGlass = chosenLook == 1;
+                MenuPrefs.SetInt("MUM_LegacyGlass", chosenLook);
+                if (MenuStyle.FastInterface) { MenuStyle.FastInterface = false; MenuPrefs.SetInt("MUM_FastInterface", 0); }
+                MenuPrefs.Save();
+            });
+            if (!MenuStyle.LegacyGlass && !MenuStyle.FastInterface)
+            {
+                Space(6);
+                Label(I18n.T("Core.blur_strength"), Theme.Text, 11, true);
+                // The blur really has four steps, so it gets four buttons.
+                string[] steps = { I18n.T("Core.blur_light"), I18n.T("Core.blur_medium"), I18n.T("Core.blur_strong"), I18n.T("Core.blur_max") };
+                int blur = ModePicker(steps, MenuBlur.Level, steps.Length);
+                if (blur != MenuBlur.Level) MenuBlur.Level = blur;
+            }
             EndCard();
-            ExpandableSection(I18n.T("Core.theme_current"), ThemeName(Theme.Current), ref _themeOpen, DrawThemeChoices);
 
             ExpandableSection(I18n.T("Core.language"), LangName(I18n.Current), ref _langOpen, () =>
             {
@@ -1774,79 +1751,53 @@ namespace UltimateMenu
                 if (selected != I18n.Current) I18n.Current = selected;
             });
 
-
             ExpandableSection(I18n.T("Core.font_family"), UI.FontFamilies[UI.FontFamily], ref _fontOpen, () =>
             {
-                for(int family=0;family<UI.FontFamilies.Length;family++)
+                const int columns = 3;
+                for (int first = 0; first < UI.FontFamilies.Length; first += columns)
                 {
-                    if(Btn(UI.FontFamilies[family],TB3,UI.FontFamily==family?Theme.Accent:Theme.Text,font:UI.FontForFamily(family,true)))UI.FontFamily=family;
-                    Space(6);
+                    GUILayout.BeginHorizontal();
+                    for (int family = first; family < Mathf.Min(first + columns, UI.FontFamilies.Length); family++)
+                    {
+                        if (family > first) GUILayout.Space(8f * UI.Scale);
+                        if (Btn(UI.FontFamilies[family], UI.FontFamily == family ? TA : TB3, Theme.Text, font: UI.FontForFamily(family, true))) UI.FontFamily = family;
+                    }
+                    GUILayout.EndHorizontal();
                 }
+                if (!_settingsBold) return;
+                bool bold = Toggle(I18n.T("Core.bold_text_label"), Theme.BoldText, 150f);
+                if (bold != Theme.BoldText) Theme.BoldText = bold;
             });
 
-            BeginCard();
-            bool newBoldText = Toggle(I18n.T("Core.bold_text_label"), Theme.BoldText, 150f);
-            if (newBoldText != Theme.BoldText) Theme.BoldText = newBoldText;
-            EndCard();
+            Antialiasing.Draw(this);
+            GorillaOptimizer.Instance?.Dessiner(this);
 
-            BeginCard();
-            SoundFX.Volume = Slider(I18n.T("Core.sound_volume_label"), SoundFX.Volume, 0f, 1f, "0.00", 130f);
-            EndCard();
-
-            // ---- Interface VR (menu in-game) : réglages intégrés directement dans
-            // les Reglages PC, jamais une page de mod separee. ----
+            // ---- VR interface (in-game menu): settings shown directly in
+            // the PC settings, never as a separate mod page. ----
             if (_gorillaInterface != null)
             {
                 Space(8);
                 _gorillaInterface.DrawSettingsPage(this);
             }
 
-
-
-            Space(8);
-            BeginCard();
-            if (Btn(I18n.T("Core.open_data_folder")))
-            {
-                try
-                {
-                    string folder = ReleaseUpdater.DataFolder;
-                    System.IO.Directory.CreateDirectory(folder);
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                    {
-                        FileName = folder,
-                        UseShellExecute = true,
-                        Verb = "open"
-                    })?.Dispose();
-                }
-                catch (Exception error) { Log.Err("Open UltimateMenu folder", error); }
-            }
-            DrawExplorerButton("Profile.json", selectFile: true, framed: false);
-            EndCard();
             CrashReporter.Instance?.Draw(this);
+            Space(4);
+            if (Btn(I18n.T("Core.replay_help"))) _replayHelp = true;
+            DrawExplorerButton("", I18n.T("Core.open_data_folder"));
             EndCustomScroll(_scrollSettings, outerRect, ref _settingsContentH, 1);
         }
 
-        internal void DrawExplorerButton(string name, bool selectFile = false, bool framed = true)
+        internal void DrawExplorerButton(string name, string label = null)
         {
-            string label = selectFile
-                ? string.Format(I18n.T("Core.show_data_file"), name)
-                : I18n.T("Core.open_folder");
-            if (framed) BeginCard();
-            bool clicked = Btn(label);
-            if (framed) EndCard();
-            if (!clicked) return;
-
+            if (!Btn(label ?? I18n.T("Core.open_folder"))) return;
             try
             {
-                string root = ReleaseUpdater.DataFolder;
-                string path = System.IO.Path.Combine(root, name);
-                System.IO.Directory.CreateDirectory(selectFile ? root : path);
-                bool select = selectFile && System.IO.File.Exists(path);
-                string target = selectFile ? root : path;
+                string path = System.IO.Path.Combine(ReleaseUpdater.DataFolder, name);
+                System.IO.Directory.CreateDirectory(path);
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                 {
                     FileName = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"),
-                    Arguments = select ? "/select,\"" + path + "\"" : "\"" + target + "\"",
+                    Arguments = "\"" + path + "\"",
                     UseShellExecute = true
                 })?.Dispose();
             }
@@ -1857,29 +1808,6 @@ namespace UltimateMenu
         static readonly string[] ConfirmLanguage = { "Valider", "Confirm", "Bestätigen", "Confirmar", "Conferma", "Confirmar", "決定", "Подтвердить", "Bevestigen", "Potwierdź", "Onayla", "Підтвердити", "Potvrdit", "Confirmă", "Bekräfta", "Bekræft", "Vahvista", "Megerősítés" };
         readonly Texture2D[] _languageFlags = new Texture2D[LanguageFlags.Length];
         Lang _pendingLanguage = I18n.Current;
-
-        void DrawFirstRunLanguage()
-        {
-            float unit = UI.Scale;
-            float margin = 22f * unit;
-            var area = new Rect(_rect.x + margin, _rect.y + 60f * unit, _rect.width - 2f * margin, _rect.height - 132f * unit);
-            _pendingLanguage = DrawLanguageGrid(area, _pendingLanguage, "onboarding-language");
-
-            var confirm = new Rect(area.x, _rect.yMax - 60f * unit, area.width, 42f * unit);
-            UI.DrawGlass(confirm, Theme.Accent, Mathf.RoundToInt(14f * unit));
-            var style = UI.Sty(MenuStyle.OnAccent, 13, true, TextAnchor.MiddleCenter);
-            string confirmLabel = ConfirmLanguage[(int)_pendingLanguage];
-            style.font?.RequestCharactersInTexture(confirmLabel, style.fontSize, style.fontStyle);
-            if (confirmLabel.Any(c => style.font != null && !style.font.HasCharacter(c)))
-                style.font = GUI.skin.font;
-            GUI.Label(confirm, confirmLabel, style);
-            if (ControlButton(confirm, new GUIContent("", confirmLabel), GUIStyle.none))
-            {
-                I18n.Current = _pendingLanguage;
-                MenuPrefs.SetInt("MUM_LanguageOnboardingDone", 1);
-                ResetVrFocus();
-            }
-        }
 
         Lang DrawLanguageGrid(Rect area, Lang current, string animationKey)
         {
@@ -1955,18 +1883,6 @@ namespace UltimateMenu
             }
         }
 
-        Color ColorField(string label, Color c)
-        {
-            GUILayout.BeginHorizontal();
-            GUILayout.Label(label, UI.Sty(Theme.Text, 9), GUILayout.Width(90 * UI.Scale));
-            GUI.color = c; GUILayout.Box("", GUILayout.Width(20), GUILayout.Height(16)); GUI.color = Color.white;
-            GUILayout.EndHorizontal();
-            c.r = Slider("R", c.r, 0f, 1f, "0.00", 20f);
-            c.g = Slider("G", c.g, 0f, 1f, "0.00", 20f);
-            c.b = Slider("B", c.b, 0f, 1f, "0.00", 20f);
-            return c;
-        }
-
         void DrawModes(Rect outerRect)
         {
 
@@ -2006,7 +1922,7 @@ namespace UltimateMenu
             searchFieldStyle.onActive.textColor = Theme.Text;
             _search = ControlTextField(searchInner, _search, searchFieldStyle, false);
             if (string.IsNullOrEmpty(_search))
-                GUI.Label(searchInner, I18n.T("Core.search_label"), UI.Sty(UI.SecondaryText, 11, false, TextAnchor.MiddleLeft));
+                GUI.Label(searchInner, Caption(I18n.T("Core.search_label")), UI.Sty(UI.SecondaryText, 11, false, TextAnchor.MiddleLeft));
             if (!string.IsNullOrEmpty(_search))
             {
                 Rect xRect = new Rect(searchBg.x + searchBg.width - searchH, searchBg.y, searchH, searchH);
@@ -2029,8 +1945,8 @@ namespace UltimateMenu
             }
             indices.Sort((a, b) =>
             {
-                int pinned = _pages[b].PinToTop.CompareTo(_pages[a].PinToTop);
-                if(pinned!=0)return pinned;
+                int topA = _pages[a].TopPlace, topB = _pages[b].TopPlace;
+                if (topA != topB) return topA == 0 ? 1 : topB == 0 ? -1 : topA.CompareTo(topB);
                 int catCmp = _pages[a].Category.CompareTo(_pages[b].Category);
                 return catCmp != 0 ? catCmp : string.Compare(I18n.T(_pages[a].Title), I18n.T(_pages[b].Title), System.StringComparison.OrdinalIgnoreCase);
             });
@@ -2042,7 +1958,8 @@ namespace UltimateMenu
             {
                 var p = _pages[i];
 
-                if (p.Category != lastCategory)
+                // The mods placed on top stand alone, without a category name.
+                if (p.TopPlace == 0 && p.Category != lastCategory)
                 {
                     lastCategory = p.Category;
                     shown++;
@@ -2130,11 +2047,12 @@ namespace UltimateMenu
             string backLabel = I18n.T("Core.vr_back_mods");
             var titleStyle = UI.Sty(Theme.Text, 22, true);
             titleStyle.wordWrap = false;
-            float titleWidth = Mathf.Max(40f, outerRect.width - 176f * UI.Scale);
+            float titleWidth = Mathf.Max(40f, outerRect.width - 195f * UI.Scale);
             string title = I18n.T(page.Title);
             while (titleStyle.fontSize > 11 && titleStyle.CalcSize(new GUIContent(title)).x > titleWidth) titleStyle.fontSize--;
             float titleHeight = Mathf.Max(60f * UI.Scale, titleStyle.CalcHeight(new GUIContent(title), titleWidth) + 24f * UI.Scale);
-            Rect header = new Rect(12f * UI.Scale, 4f * UI.Scale, outerRect.width - 24f * UI.Scale, titleHeight);
+            // Same left and right edges as the cards below (the scrollbar takes 19 units).
+            Rect header = new Rect(12f * UI.Scale, 4f * UI.Scale, outerRect.width - 43f * UI.Scale, titleHeight);
             UI.DrawGlass(header, MenuStyle.Surface, Mathf.RoundToInt(18f * UI.Scale));
             float backHeight = 36f * UI.Scale;
             Rect back = new Rect(header.x + 10f * UI.Scale, header.center.y - backHeight * .5f, backHeight, backHeight);
@@ -2151,7 +2069,7 @@ namespace UltimateMenu
                 page.Enabled = !enabled;
                 SoundFX.PlaySound(page.Enabled ? "Aigue" : "Grave");
             }
-            float headerHeight = header.yMax + 26f * UI.Scale;
+            float headerHeight = header.yMax + 3f * UI.Scale;
             Rect body = new Rect(0f, headerHeight, outerRect.width, Mathf.Max(40f, outerRect.height - headerHeight));
             GUILayout.BeginArea(body);
             _scrollPage = BeginCustomScroll(_scrollPage, body, _pageContentH);
@@ -2161,9 +2079,9 @@ namespace UltimateMenu
             try { page.Draw?.Invoke(this); }
             finally { _drawingPageTitle = null; }
 
-            // Rendu automatique des Settings unifiés (même source que le VR) : chaque mod
-            // qui utilise RegisterPageWithSettings voit ses réglages apparaître ici sans
-            // code IMGUI à écrire.
+            // Draws the shared settings (same source as VR): every mod
+            // that uses RegisterPageWithSettings gets its settings here
+            // without any IMGUI code.
             if (page.Settings != null && page.Settings.Count > 0)
             {
                 BeginCard();
@@ -2178,78 +2096,12 @@ namespace UltimateMenu
             GUILayout.EndArea();
         }
 
-        Texture2D _colorWheelTexture;
-        public bool ColorPickerHSV(ref Color color, string label = "Couleur", float sv = 200f, float hw = 20f, bool compact = false)
-        {
-            Label(label, Theme.Text, 10);
-            float keepAlpha = color.a;
-            Color.RGBToHSV(color, out float hue, out float saturation, out float value);
-            if (_colorWheelTexture == null)
-            {
-                const int size = 128;
-                _colorWheelTexture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-                var pixels = new Color[size * size];
-                for (int y = 0; y < size; y++) for (int x = 0; x < size; x++)
-                {
-                    Vector2 delta = new Vector2(x + 0.5f - size / 2f, y + 0.5f - size / 2f);
-                    float radius = delta.magnitude / (size / 2f - 1f);
-                    Color pixel = Color.HSVToRGB(Mathf.Repeat(Mathf.Atan2(delta.y, delta.x) / (2f * Mathf.PI), 1f), Mathf.Clamp01(radius), 1f);
-                    pixel.a = Mathf.Clamp01((1f - radius) * 64f); pixels[y * size + x] = pixel;
-                }
-                _colorWheelTexture.SetPixels(pixels); _colorWheelTexture.Apply(false, true);
-                _colorWheelTexture.filterMode = FilterMode.Bilinear;
-            }
-            float diameter = 140f * UI.Scale;
-            Rect row = GUILayoutUtility.GetRect(GUIContent.none, GUIStyle.none, GUILayout.Height(diameter), GUILayout.ExpandWidth(true));
-            Rect wheel = new Rect(row.center.x - diameter / 2f, row.y, diameter, diameter);
-            GUI.DrawTexture(wheel, _colorWheelTexture);
-            if (compact)
-            {
-                Rect brightness = new Rect(wheel.xMax + 20f * UI.Scale, wheel.y, 22f * UI.Scale, wheel.height);
-                float nextValue = VerticalBrightness(brightness, value, Color.HSVToRGB(hue, saturation, 1f));
-                if (!Mathf.Approximately(value, nextValue)) { value = nextValue; color = Color.HSVToRGB(hue, saturation, value); }
-            }
-            IgnorePcGesture(wheel);
-            int control = GUIUtility.GetControlID(FocusType.Passive, wheel);
-            var ev = Event.current;
-            bool changed = compact && color != Theme.Accent;
-            if (!_vrInDraw && ev.type == EventType.MouseDown && ev.button == 0 && Vector2.Distance(ev.mousePosition, wheel.center) <= diameter / 2f) GUIUtility.hotControl = control;
-            if (!_vrInDraw && GUIUtility.hotControl == control && (ev.type == EventType.MouseDown || ev.type == EventType.MouseDrag))
-            {
-                Vector2 delta = ev.mousePosition - wheel.center;
-                hue = Mathf.Repeat(Mathf.Atan2(-delta.y, delta.x) / (2f * Mathf.PI), 1f);
-                saturation = Mathf.Clamp01(delta.magnitude / (diameter / 2f));
-                changed = true; ev.Use();
-            }
-            if (!_vrInDraw && ev.type == EventType.MouseUp && GUIUtility.hotControl == control) { GUIUtility.hotControl = 0; ev.Use(); }
-            // Small hue targets provide the same wheel through the VR ray controls.
-            if (_vrInDraw) for (int i = 0; i < 12; i++)
-            {
-                float h = i / 12f, angle = h * Mathf.PI * 2f;
-                Vector2 center = wheel.center + new Vector2(Mathf.Cos(angle), -Mathf.Sin(angle)) * diameter * 0.38f;
-                Rect target = new Rect(center.x - diameter * 0.09f, center.y - diameter * 0.09f, diameter * 0.18f, diameter * 0.18f);
-                if (ControlButton(target, new GUIContent("", label + " " + i), GUIStyle.none)) { hue = h; saturation = 0.8f; changed = true; }
-            }
-            float newSaturation = compact ? saturation : Slider(I18n.T("Core.color_saturation"), saturation, 0f, 1f, "0.00");
-            float newValue = compact ? value : Slider(I18n.T("Core.color_brightness"), value, 0.15f, 1f, "0.00");
-            float angleSelected = hue * Mathf.PI * 2f;
-            Vector2 marker = wheel.center + new Vector2(Mathf.Cos(angleSelected), -Mathf.Sin(angleSelected)) * saturation * diameter * .5f;
-            UI.DrawRounded(new Rect(marker.x - 5f * UI.Scale, marker.y - 5f * UI.Scale, 10f * UI.Scale, 10f * UI.Scale), Color.white, UI.Px(5));
-            UI.DrawRounded(new Rect(marker.x - 3f * UI.Scale, marker.y - 3f * UI.Scale, 6f * UI.Scale, 6f * UI.Scale), Color.HSVToRGB(hue, saturation, value), UI.Px(3));
-            changed |= !Mathf.Approximately(newSaturation, saturation) || !Mathf.Approximately(newValue, value);
-            color = Color.HSVToRGB(hue, newSaturation, newValue);
-            color.a = keepAlpha; // HSVToRGB returns alpha 1; keep the caller's opacity so an opacity slider next to the wheel can be dragged.
-            return changed;
-        }
-
         public Texture2D T(Color c) => UI.MakeTex(c);
-        public float WinW => _rect.width;
-        public float WinH => _rect.height;
     }
 
     // ================================================================
-    // GORILLAINTERFACE — menu VR world-space, fusionné dans ce même fichier
-    // à la demande : plus qu'un seul fichier pour tout UltimateMenu.
+    // GORILLAINTERFACE: in-game VR menu, kept in this file
+    // with the rest of the menu.
     // ================================================================
     [DefaultExecutionOrder(10001)]
     public partial class GorillaInterface : MonoBehaviour
@@ -2290,22 +2142,18 @@ namespace UltimateMenu
         UnityEngine.UI.Text _vrBackTitle, _vrBackVersion;
         bool _viewingBack, _backReady;
         RawImage _backCast;
-        internal bool ViewingBack => _viewingBack;
         const float BackBorder = 1.5f;
         float _vrWindowRadius = 28f, _vrUnitScale = 1f;
         // The front is drawn into a texture, the back with UI Images. In a linear colour-space project UI vertex colours are not gamma-corrected, so the same colour shows up much lighter on the back.
         static Color UiColor(Color c) => QualitySettings.activeColorSpace == ColorSpace.Linear ? c.linear : c;
         Material _vrPanelMaterial, _vrFrostMaterial;
-        UnityEngine.Rendering.Universal.UniversalAdditionalCameraData _frostCamera;
-        UnityEngine.Rendering.Universal.CameraOverrideOption _frostOriginal;
         Sprite _vrBackdropSprite;
         Vector2 _debugStickL, _debugStickR;
         const float VrCloseDuration = .18f;
         float _vrCloseUntil;
         CanvasGroup _vrRootGroup;
         internal bool ClosingCast => _vrCloseUntil > 0f;
-        internal bool CastRequested => (_open || ClosingCast) && _playerHead != null && MenuPrefs.GetInt("MUM_VREnabled", 1) == 1;
-        internal void CloseCast() => CloseMenu(immediate: true);
+        internal bool CastRequested => (_open || ClosingCast) && _playerHead != null;
         void Awake()
         {
             if (Instance != null && Instance != this) { enabled = false; Destroy(this); return; }
@@ -2348,23 +2196,22 @@ namespace UltimateMenu
         }
         void PrepareVrFrost(UnityEngine.Rendering.ScriptableRenderContext context, Camera camera)
         {
-            if (_vrFrostMaterial == null) return;
-            _vrFrostMaterial.SetFloat("_SceneReady", 0f);
-            if (!CastRequested || MenuStyle.LegacyGlass || MenuStyle.FastInterface || camera == null || camera.cameraType != CameraType.Game) return;
+            if (_vrFrostMaterial != null) _vrFrostMaterial.SetFloat("_SceneReady", 0f);
+            if (!CastRequested || camera == null || camera.cameraType != CameraType.Game) return;
+            bool glass = _vrFrostMaterial != null && !MenuStyle.LegacyGlass && !MenuStyle.FastInterface, blurred = Lumo.LumoMoteur.Actif != null && Lumo.LumoMoteur.Actif.FlouAllume;
+            if (!glass && !blurred) return; // nothing to draw apart
             if (!camera.TryGetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>(out var data)
                 || data.renderType != UnityEngine.Rendering.Universal.CameraRenderType.Base) return;
-            _frostCamera = data;
-            _frostOriginal = data.requiresColorOption;
-            data.requiresColorTexture = true;
             bool instanced = camera.stereoEnabled && UnityEngine.XR.XRSettings.stereoRenderingMode == UnityEngine.XR.XRSettings.StereoRenderingMode.SinglePassInstanced;
+            if (!glass) { MenuBlur.Begin(camera, data, instanced, false); return; }
             if (instanced) _vrFrostMaterial.EnableKeyword("UM_STEREO"); else _vrFrostMaterial.DisableKeyword("UM_STEREO");
-            _vrFrostMaterial.SetFloat("_SceneReady", 1f);
+            _vrFrostMaterial.SetFloat("_LightTheme", MenuStyle.Light ? 1f : 0f);
+            _vrFrostMaterial.SetFloat("_SceneReady", MenuBlur.Begin(camera, data, instanced) ? 1f : 0f);
         }
 
         void RestoreVrFrost(UnityEngine.Rendering.ScriptableRenderContext context, Camera camera)
         {
-            if (_frostCamera != null) _frostCamera.requiresColorOption = _frostOriginal;
-            _frostCamera = null;
+            if (camera == null) MenuBlur.End(); else MenuBlur.End(camera);
             if (_vrFrostMaterial != null) _vrFrostMaterial.SetFloat("_SceneReady", 0f);
         }
 
@@ -2381,7 +2228,7 @@ namespace UltimateMenu
             _vrBackdrop.rectTransform.anchoredPosition = new Vector2(
                 panelRect.xMin + (menuRect.center.x - crop.x) / crop.width * panelRect.width,
                 panelRect.yMin + (1f - (menuRect.center.y - crop.y) / crop.height) * panelRect.height);
-            _vrBackdrop.enabled = MenuUI.Instance?.UsesOpaqueOnboarding != true && (MenuStyle.LegacyGlass || MenuStyle.FastInterface || _vrFrostMaterial != null);
+            _vrBackdrop.enabled = MenuStyle.LegacyGlass || MenuStyle.FastInterface || _vrFrostMaterial != null;
             _vrBackdrop.material = !MenuStyle.LegacyGlass && !MenuStyle.FastInterface && _vrFrostMaterial != null ? _vrFrostMaterial : _vrPanelMaterial;
             _vrBackdrop.color = UiColor(new Color(Theme.BG.r, Theme.BG.g, Theme.BG.b, 1f));
             // The window is drawn with radius WindowRadius * scale (UI units); give the backdrop the same corner radius in canvas units, otherwise its smaller corners show behind the window.
@@ -2487,7 +2334,7 @@ namespace UltimateMenu
             {
                 float side = Vector3.Dot(_root.transform.forward, _playerHead.position - _root.transform.position);
                 // Small dead zone so the panel does not flicker when seen edge-on.
-                back = _viewingBack ? side > -0.002f : side > 0.002f;
+                back = _viewingBack ? side > -0.002f * _size : side > 0.002f * _size;
             }
             _viewingBack = back;
             bool showFront = _doubleSided || !back, showBack = _doubleSided || back; // two-sided: the shader culls the face turned away from the viewer
@@ -2512,24 +2359,55 @@ namespace UltimateMenu
             bool menuInputBlocked = MenuInputBlocked(input);
             if (menuInputBlocked) MenuUI.Instance?.CancelVrInput();
             UpdateFirstRunTutorial();
-            if (!_tutorial && !menuInputBlocked && !_pointerHasHit) UpdateShakeToggle(MenuLeft ? _debugStickL : _debugStickR);
+            if (!_tutorial && (_open || !menuInputBlocked)) UpdateShakeToggle(MenuLeft ? _debugStickL : _debugStickR, _pointerHasHit && _pointerLeft == MenuLeft);
             bool trigger = input != null && input.leftControllerTriggerButton;
             bool back = input != null && input.leftControllerPrimaryButton;
             if (CastRequested && !FrozenCast && !menuInputBlocked && _menuHeldHand == null)
             {
-                if (back && !_backHeld) { if (_tutorial) FinishTutorial(false); else MenuUI.Instance?.BackVr(); }
+                if (back && !_backHeld) { if (!_tutorial) { if (MenuUI.Instance != null && !MenuUI.Instance.BackVr()) { CloseMenu(); _backHeld = true; } } else if (TutorialCanWait) PostponeTutorial(); }
             }
             _triggerHeld = trigger; _backHeld = back;
             if (ClosingCast) { UpdateVrCloseFade(); return; }
             bool visible = CastRequested && _castImage.texture != null;
             _root.SetActive(visible);
-            if (visible) { UpdateFollow(); UpdateOpeningAnimation(); _root.transform.localScale = Vector3.one * (0.001f * _userScale); }
+            if (visible) { UpdateFollow(); FollowTutorial(); UpdateOpeningAnimation(); ApplyMenuSize(); }
             UpdateMenuGrab(visible, input);
             UpdateViewingSide(visible);
             UpdateFingerPointer(visible && !_tutorial, input);
             if(_open&&_anchored&&_playerHead!=null&&
-                (_playerHead.position-_root.transform.position).sqrMagnitude>20f*20f)
+                (_playerHead.position-_root.transform.position).magnitude>Mathf.Max(3f,20f*_size))
                 CloseMenu();
+        }
+        // The view of a small player shrinks around the head: the menu shrinks the same way, so it keeps its place and its size for the eyes.
+        const float SizeSettle = 1f; // after a change the body still falls or rises to the ground: the menu goes along
+        float _size = 1f, _sizeFollowUntil;
+        Vector3 _menuFromHead;
+        static float PlayerSize()
+        {
+            var player = GorillaLocomotion.GTPlayer.Instance;
+            // What the game really applies to the view, which is a little later than the size it wants.
+            return player != null && player.turnParent != null ? Mathf.Clamp(player.turnParent.transform.localScale.x, .02f, 20f) : 1f;
+        }
+        void ApplyMenuSize() => _root.transform.localScale = Vector3.one * (0.001f * _userScale * _size * (_tutorial ? TutorialScale : 1f));
+        // After the game moved the head for this frame.
+        void LateUpdate() { if (_root != null) FollowPlayerSize(PlayerSize()); }
+        void FollowPlayerSize(float size)
+        {
+            float ratio = size / _size;
+            bool changed = Mathf.Abs(ratio - 1f) > .0005f;
+            if (changed) { _size = size; _sizeFollowUntil = Time.unscaledTime + SizeSettle; } else ratio = 1f;
+            if (!_open || !_anchored || _playerHead == null) return;
+            if (changed) { ApplyMenuSize(); _pointerDragOffset *= ratio; }
+            // In a hand it already follows the hand, and once thrown it falls by itself.
+            if (_menuHeldHand != null || _menuDropDeadline > 0f) return;
+            Vector3 head = _playerHead.position;
+            if (Time.unscaledTime < _sizeFollowUntil && !_pointerDragging && !_tutorial)
+            {
+                Vector3 opening = (_root.transform.position - _targetPos) * ratio;
+                _targetPos = head + _menuFromHead * ratio;
+                SetMenuPose(_targetPos + opening, _root.transform.rotation);
+            }
+            _menuFromHead = _targetPos - head;
         }
         void OpenMenu()
         {
@@ -2539,10 +2417,11 @@ namespace UltimateMenu
             _pointerPinned = _pointerDragging = false;
             _open = true; _anchored = false;
             _openingActive = true; _openingTime = -1f;
+            if (!_tutorial) MenuUI.MarkOpened();
             MenuUI.Instance?.ResetVrFocus(); SoundFX.PlaySound("Aigue");
         }
         internal void CloseForCapture(){if(_open || ClosingCast)CloseMenu(immediate: true);}
-        void CloseMenu(bool immediate = false)
+        void CloseMenu(bool immediate = false, bool silent = false)
         {
             if (ClosingCast && !immediate) return;
             bool fade = !immediate && _open && _root != null && _root.activeSelf && _castImage != null && _castImage.texture != null;
@@ -2551,7 +2430,7 @@ namespace UltimateMenu
             _vrCloseUntil = fade ? Time.unscaledTime + VrCloseDuration : 0f;
             if (!fade && _root != null) _root.SetActive(false);
             HideFingerPointer();
-            MenuUI.Instance?.CancelVrInput(); SoundFX.PlaySound("Grave");
+            MenuUI.Instance?.CancelVrInput(); if (!silent) SoundFX.PlaySound("Grave");
         }
         void UpdateVrCloseFade()
         {
@@ -2561,7 +2440,6 @@ namespace UltimateMenu
             _vrCloseUntil = 0f;
             _root.SetActive(false);
         }
-        public void RebuildTheme() { } // The shared PC renderer reads Theme directly.
         void OnDestroy()
         {
             DestroyFingerPointer();
@@ -2615,7 +2493,26 @@ namespace UltimateMenu
         {
             if (_pointerPinned) return;
             if (_playerHead == null) return;
+            PoseInFront(out Vector3 desiredPos, out Quaternion desiredRot);
 
+            if (!_anchored || MenuStyle.FastInterface)
+            {
+                _targetPos = desiredPos;
+                _targetRot = desiredRot;
+                _anchored = true;
+            }
+            else
+            {
+                _targetPos = Vector3.Lerp(_targetPos, desiredPos, Time.unscaledDeltaTime * _followSmooth * (_animSpeed / 3.5f));
+                _targetRot = Quaternion.Slerp(_targetRot, desiredRot, Time.unscaledDeltaTime * _followSmooth * (_animSpeed / 3.5f));
+            }
+
+            SetMenuPose(_targetPos, _targetRot);
+            _menuFromHead = _targetPos - _playerHead.position;
+            _pointerPinned = true;
+        }
+        void PoseInFront(out Vector3 desiredPos, out Quaternion desiredRot)
+        {
             Vector3 gaze = _playerHead.forward;
             Vector3 horizontalRight = Vector3.ProjectOnPlane(_playerHead.right, Vector3.up);
             // The right axis keeps the same heading as the gaze passes over the ceiling.
@@ -2631,24 +2528,9 @@ namespace UltimateMenu
             Vector3 panelUp = Vector3.Cross(forward, right);
             if (panelUp.sqrMagnitude < 0.001f) panelUp = _playerHead.up;
 
-            Vector3 desiredPos = _playerHead.position + forward * _spawnDistance;
-            if (!faceGaze) desiredPos += Vector3.up * _heightOffset;
-            Quaternion desiredRot = Quaternion.LookRotation(forward, panelUp);
-
-            if (!_anchored || MenuStyle.FastInterface)
-            {
-                _targetPos = desiredPos;
-                _targetRot = desiredRot;
-                _anchored = true;
-            }
-            else
-            {
-                _targetPos = Vector3.Lerp(_targetPos, desiredPos, Time.unscaledDeltaTime * _followSmooth * (_animSpeed / 3.5f));
-                _targetRot = Quaternion.Slerp(_targetRot, desiredRot, Time.unscaledDeltaTime * _followSmooth * (_animSpeed / 3.5f));
-            }
-
-            SetMenuPose(_targetPos, _targetRot);
-            _pointerPinned = true;
+            desiredPos = _playerHead.position + forward * (_spawnDistance * _size);
+            if (!faceGaze) desiredPos += Vector3.up * (_heightOffset * _size);
+            desiredRot = Quaternion.LookRotation(forward, panelUp);
         }
         void UpdateOpeningAnimation()
         {
@@ -2657,53 +2539,41 @@ namespace UltimateMenu
             if (_openingTime < 0f) _openingTime = Time.unscaledTime;
             float t = Mathf.Clamp01((Time.unscaledTime - _openingTime) / 0.22f);
             float remaining = Mathf.Pow(1f - t, 3f);
-            SetMenuPose(_targetPos - Vector3.up * (0.12f * remaining), _targetRot);
+            SetMenuPose(_targetPos - Vector3.up * (0.12f * _size * remaining), _targetRot);
             if (t >= 1f) _openingActive = false;
         }
 
-        void UpdateShakeToggle(Vector2 stick)
+        // After the menu opened or closed, the stick has to come back to the middle before the next gesture.
+        bool _shakeWaitCenter;
+        float _shakeReadyAt;
+        void EndShake(float pause = 0f)
         {
-            if (_shakeStateTime > 0f)
+            _shakeState = ShakeState.Neutral; _shakeStateTime = 0f;
+            _shakeWaitCenter = true; _shakeReadyAt = Time.unscaledTime + pause;
+        }
+
+        // Down then up opens. Once open, both ways close: up then down, or the same gesture again.
+        // "scrolls" = the same stick also scrolls the page under the laser: there, only a quick flick closes.
+        const float FlickHold = .25f;
+        float _shakeHeld;
+        void UpdateShakeToggle(Vector2 stick, bool scrolls)
+        {
+            if (_shakeWaitCenter && Mathf.Abs(stick.y) < _shakeThreshold * .5f) _shakeWaitCenter = false;
+            if (_shakeWaitCenter || Time.unscaledTime < _shakeReadyAt) return;
+            float window = _open && !scrolls ? _shakeWindow * 1.4f : _shakeWindow;
+            int side = stick.y >= _shakeThreshold ? 1 : stick.y <= -_shakeThreshold ? -1 : 0;
+            int first = _shakeState == ShakeState.WentUp ? 1 : _shakeState == ShakeState.WentDown ? -1 : 0;
+            // The delay starts when the stick leaves the first position, however long it was held there.
+            if (side != 0 && side == first) { _shakeStateTime = window; _shakeHeld += Time.unscaledDeltaTime; return; }
+            if (first != 0 && (_shakeStateTime -= Time.unscaledDeltaTime) <= 0f) { _shakeState = ShakeState.Neutral; first = 0; }
+            if (side == 0) return;
+            if (first != 0 && (_open || side > 0) && !(scrolls && _shakeHeld > FlickHold))
             {
-                _shakeStateTime -= Time.unscaledDeltaTime;
-                if (_shakeStateTime <= 0f) _shakeState = ShakeState.Neutral;
+                EndShake(.3f);
+                if (_open) CloseMenu(); else { TutorialLearned(); OpenMenu(); }
+                return;
             }
-
-            float y = stick.y;
-
-            switch (_shakeState)
-            {
-                case ShakeState.Neutral:
-                    if (y <= -_shakeThreshold)
-                    {
-                        _shakeState = ShakeState.WentDown;
-                        _shakeStateTime = _shakeWindow;
-                    }
-                    else if (y >= _shakeThreshold)
-                    {
-                        _shakeState = ShakeState.WentUp;
-                        _shakeStateTime = _shakeWindow;
-                    }
-                    break;
-
-                case ShakeState.WentDown:
-                    if (y >= _shakeThreshold)
-                    {
-                        _shakeState = ShakeState.Neutral;
-                        _shakeStateTime = 0f;
-                        if (!_open) OpenMenu();
-                    }
-                    break;
-
-                case ShakeState.WentUp:
-                    if (y <= -_shakeThreshold)
-                    {
-                        _shakeState = ShakeState.Neutral;
-                        _shakeStateTime = 0f;
-                        if (_open) CloseMenu();
-                    }
-                    break;
-            }
+            _shakeState = side > 0 ? ShakeState.WentUp : ShakeState.WentDown; _shakeStateTime = window; _shakeHeld = 0f;
         }
         Vector2 ApplyDeadzone(Vector2 raw)
         {
@@ -2718,10 +2588,6 @@ namespace UltimateMenu
             ui.Section(I18n.T("Core.vr_section"));
 
             ui.BeginCard();
-
-
-
-            ui.Space(4);
             float newScale = ui.Slider(I18n.T("Core.vr_size_short"), _userScale / .55f, MinUserScale, MaxUserScale, "0.00x");
             if (!Mathf.Approximately(newScale * .55f, _userScale)) { _userScale = newScale * .55f; SaveSettings(); }
 
@@ -2737,11 +2603,9 @@ namespace UltimateMenu
                 float window = ui.Slider(I18n.T("VR.GestureDelay"), _shakeWindow, MinShakeWindow, MaxShakeWindow, "0.00s", 135f);
                 if (!Mathf.Approximately(anim, _animSpeed) || !Mathf.Approximately(threshold, _shakeThreshold) || !Mathf.Approximately(window, _shakeWindow))
                 { _animSpeed = anim; _shakeThreshold = threshold; _shakeWindow = window; SaveSettings(); }
+                ui.Space(10);
+                ui.DrawJoystickTutorial(_debugStickL, _debugStickR);
             });
-            ui.Space(4);
-            ui.BeginCard();
-            ui.DrawJoystickTutorial(_debugStickL, _debugStickR);
-            ui.EndCard();
         }
     }
 }

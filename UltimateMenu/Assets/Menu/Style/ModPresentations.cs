@@ -10,16 +10,17 @@ namespace UltimateMenu
         static readonly Dictionary<string,string> PresentationKeys = new Dictionary<string,string>
         {
             {"Face.Title","Face"},{"Voice.Title","Voice"},{"Camera.Title","Camera"},{"Mocap.Title","Mocap"},
-            {"Spawner.Title","Spawner"},{"Stream.Title","Stream"},{"Tracking.Title","Tracking"},{"Miror.Title","Mirror"},{"Ragdoll.Title","Ragdoll"},{"Texts.Title","Texts"},
-            {"Shader.Title","Filter"},{"TimeWeather.Title","Weather"},{"Rooms.Title","Rooms"},{"Discord.Title","Discord"},
-            {"Casting.Title","Casting"},{"NameTags.Title","NameTags"},{"Names.Title","Names"}
+            {"Spawner.Title","Spawner"},{"Tracking.Title","Tracking"},{"Ragdoll.Title","Ragdoll"},{"Texts.Title","Texts"},
+            {"Rooms.Title","Rooms"},{"Discord.Title","Discord"},
+            {"NameTags.Title","NameTags"},{"Names.Title","Names"}
         };        void DrawModPresentation(string title)
         {
             if(!PresentationKeys.TryGetValue(title,out string kind)) return;
+            if(kind=="Camera"&&GorillaCamera.Instance!=null&&GorillaCamera.Instance.Film!=GorillaCamera.FilmMode.Free) kind="Casting";
             float captionHeight=Mathf.Max(28f*UI.Scale,UI.Px(10)+12f*UI.Scale);
             bool hasVideo=TutorialVideos.Has(kind);
             float baseHeight=(hasVideo?150f:106f)*UI.Scale;
-            Rect panel=GUILayoutUtility.GetRect(GUIContent.none,GUIStyle.none,GUILayout.ExpandWidth(true),GUILayout.Height(baseHeight+captionHeight));
+            Rect panel=GUILayoutUtility.GetRect(GUIContent.none,UI.PanelStyle,GUILayout.ExpandWidth(true),GUILayout.Height(baseHeight+captionHeight));
             UI.DrawGlass(panel,MenuStyle.Input,Mathf.RoundToInt(16f*UI.Scale));
             var caption=UI.Sty(UI.SecondaryText,10,false,TextAnchor.MiddleCenter);
             GUI.Label(new Rect(panel.x+10f*UI.Scale,panel.yMax-captionHeight,panel.width-20f*UI.Scale,captionHeight),I18n.T("Preview."+kind),caption);
@@ -31,16 +32,16 @@ namespace UltimateMenu
                     Rect area=new Rect(panel.x+12f*UI.Scale,panel.y+8f*UI.Scale,panel.width-24f*UI.Scale,baseHeight-12f*UI.Scale);
                     if(!(hasVideo&&TutorialVideos.Draw(area,kind)))
                     {
-                        // Vidéo absente ou illisible : on garde l'ancienne animation dessinée en code.
+                        // Missing or unreadable video: keep the animation drawn in code.
                         if(hasVideo)area=new Rect(area.x,area.y+(area.height-94f*UI.Scale)*.5f,area.width,94f*UI.Scale);
                         ModPresentation.Draw(area,kind,_navigationIcons[19],_navigationIcons[20]);
                     }
                 }
             }
-            Space(12);
         }
     }
 
+    // Small animations drawn in code, used when a mod has no video.
     internal static class ModPresentation
     {
         static readonly string[] TrackingDescriptions={"Tracking.ModeFangameDesc","Tracking.ModeSmoothDesc","Tracking.ModeTrackersDesc","Tracking.ModeCustomDesc"};
@@ -68,15 +69,6 @@ namespace UltimateMenu
                 UI.DrawRounded(new Rect(a.x,a.y-UI.Scale,Vector2.Distance(a,b),2f*UI.Scale),color,1);
             }
             finally{GUI.matrix=matrix;}
-        }
-        static void Avatar(float x,float y,float size,Color color,bool pose=false)
-        {
-            float swing=pose?Mathf.Sin(_time*2f)*.12f:0f;
-            Dot(x,y,size,color);
-            Dot(x-.012f,y-.012f,size*.15f,MenuStyle.Input);Dot(x+.012f,y-.012f,size*.15f,MenuStyle.Input);
-            Box(x-.035f,y+size,.07f,size*1.8f,color,12);
-            Link(x-.03f,y+size*1.4f,x-.08f,y+size+swing,color);
-            Link(x+.03f,y+size*1.4f,x+.08f,y+size-swing,color);
         }
         static void Icon(Texture2D texture,Vector2 center,float height,Color color)
         {
@@ -210,14 +202,6 @@ namespace UltimateMenu
                         if(spawnStep==2) {Dot(objectX+.13f,objectY+.18f,.06f,Ink);Link(objectX+.13f,objectY+.18f,objectX+.2f,objectY+.27f,Ink);}
                     }
                     break;
-                case "Stream":
-                    float center=Mathf.SmoothStep(0f,1f,Mathf.Clamp01((phase-.25f)/.4f));
-                    float overlayX=Mathf.Lerp(.16f,.34f,center);
-                    Box(.12f,.25f,.76f,.6f,MenuStyle.Raised);
-                    Box(overlayX,.34f,.32f,.4f,MenuStyle.Surface);
-                    Text("ABCD",overlayX,.35f,.32f,.2f,10);Text("4",overlayX,.55f,.32f,.16f,9);
-                    Text(I18n.T("Stream.CenterHorizontal"),.12f,.01f,.76f,.23f,9);
-                    break;
                 case "Tracking":
                     var tracking=GorillaTrackingSafe.Instance;
                     var mode=tracking!=null?tracking.currentMode:GorillaTrackingSafe.TrackingMode.Fangame;
@@ -230,22 +214,6 @@ namespace UltimateMenu
                     Text(I18n.T(TrackingDescriptions[Mathf.Clamp((int)mode,0,3)]),.06f,.01f,.88f,.23f,9);
                     BodyRotation(pitch,yaw,roll,headPitch,headYaw);
                     if(mode==GorillaTrackingSafe.TrackingMode.Trackers)Dot(.5f,.55f,.045f,Tint);
-                    break;
-                case "Mirror":
-                    // Coarse sampling is only an illustration; it never touches the game camera.
-                    float smooth=Mathf.SmoothStep(0f,1f,Mathf.Clamp01((phase-.2f)/.45f));
-                    float pixels=area.height*.58f;
-                    Vector2 location=P(.5f,.52f);
-                    for(int y=0;y<12;y++)for(int x=0;x<10;x++)
-                    {
-                        float dx=(x-4.5f)/10f,dy=(y-2f)/12f;
-                        bool headPixel=dx*dx+dy*dy<.035f;
-                        bool torso=y>=5&&y<=10&&Mathf.Abs(dx)<.3f;
-                        if(headPixel||torso)
-                            UI.DrawRounded(new Rect(location.x+(x-5)*pixels/10f,location.y+(y-6)*pixels/12f,pixels/10f,pixels/12f),Fade(Ink,1f-smooth),0);
-                    }
-                    Icon(person,location,pixels,Fade(Ink,smooth));
-                    Box(.32f,.94f,.36f*smooth,.025f,Tint,1);
                     break;
             }
         }

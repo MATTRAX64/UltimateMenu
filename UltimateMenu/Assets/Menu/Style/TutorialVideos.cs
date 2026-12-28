@@ -9,16 +9,16 @@ using UltimateMenu.Media;
 
 namespace UltimateMenu
 {
-    // Joue en boucle les vidéos tutoriel embarquées (Assets/Menu/VideosTutorial) dans le panneau de présentation d'un mod.
+    // Loops the embedded tutorial videos (Assets/Menu/VideosTutorial) in a mod's presentation panel.
     internal static class TutorialVideos
     {
-        // kind (clé de PresentationKeys) -> nom du fichier embarqué
+        // kind (value of PresentationKeys) -> embedded file name
         static readonly Dictionary<string, string> Files = new Dictionary<string, string>
         {
 
             {"Face","GorillaFaces.mp4"},{"Camera","GorillaCamera.mp4"},{"Mocap","GorillaMocaps.mp4"},{"Spawner","GorillaSpawners.mp4"},
-            {"Stream","GorillaStreams.mp4"},{"Mirror","GorillaMiror.mp4"},{"Ragdoll","GorillaRagdoll.mp4"},{"Texts","GorillaTextOverlays.mp4"},
-            {"Voice","GorillaVoices.mp4"},{"Filter","GorillaFilter.mp4"},{"Weather","GorillaWeather.mp4"},{"Rooms","GorillaRooms.mp4"},{"Discord","GorillaDiscord.mp4"},
+            {"Ragdoll","GorillaRagdoll.mp4"},{"Texts","GorillaTextOverlays.mp4"},
+            {"Voice","GorillaVoices.mp4"},{"Rooms","GorillaRooms.mp4"},{"Discord","GorillaDiscord.mp4"},
             {"Casting","GorillaCasting.mp4"},{"Tracking","GorillaTrackingSafe.mp4"},{"NameTags","GorillaNameTags.mp4"},{"Names","GorillaNames.mp4"},
             {"OpenMenu","menu.mp4"}
         };
@@ -26,7 +26,7 @@ namespace UltimateMenu
 
         internal static bool Has(string kind) => Files.ContainsKey(kind);
 
-        // true = la vidéo gère l'affichage (lecture ou chargement), false = indisponible -> animation de secours
+        // true = the video handles the display (playing or loading), false = unavailable -> fallback animation
         internal static bool Draw(Rect area, string kind)
         {
             if (!Files.TryGetValue(kind, out string file)) return false;
@@ -43,9 +43,10 @@ namespace UltimateMenu
 
 }
 
-// Espace de noms séparé : Log.cs ajoute automatiquement au plugin tout MonoBehaviour de l'espace UltimateMenu (les mods).
+// Separate namespace: Log.cs adds every MonoBehaviour of the UltimateMenu namespace to the plugin (the mods).
 namespace UltimateMenu.Media
 {
+    // Plays one tutorial video at a time.
     internal sealed class TutorialVideoHost : MonoBehaviour
     {
         const string ResourcePrefix = "UltimateMenu.Assets.Menu.VideosTutorial.";
@@ -68,7 +69,7 @@ namespace UltimateMenu.Media
             return true;
         }
 
-        // Met la lecture en pause dès que le panneau n'est plus dessiné (menu fermé, autre page, hors écran).
+        // Pauses the video when the panel is no longer drawn (menu closed, other page, off screen).
         void Update()
         {
             if (_player != null && _prepared && _player.isPlaying && Time.unscaledTime - _lastDraw > .35f) _player.Pause();
@@ -112,7 +113,7 @@ namespace UltimateMenu.Media
 
         void OnPrepared(VideoPlayer source)
         {
-            if (source.url != _url) return; // préparation d'une vidéo précédente
+            if (source.url != _url) return; // a previous video was being prepared
             _prepared = true;
             source.Play();
         }
@@ -124,7 +125,7 @@ namespace UltimateMenu.Media
             _prepared = false;
         }
 
-        // VideoPlayer lit un fichier : on extrait la ressource embarquée dans le cache temporaire (une fois par session).
+        // VideoPlayer reads a file: the embedded resource is extracted to the temporary cache once per session.
         string Extract(string file)
         {
             if (_paths.TryGetValue(file, out string known)) return known;

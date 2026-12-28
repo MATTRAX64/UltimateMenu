@@ -12,9 +12,10 @@ namespace UltimateMenu
     using UnityEngine;
     using Hashtable=ExitGames.Client.Photon.Hashtable;
 
+    // Makes the body fall, then puts the player back.
     public sealed class GorillaRagdoll : MonoBehaviour
     {
-        const string Title="Ragdoll.Title",NetworkKey="UltimateMenu.Ragdoll1";
+        internal const string Title="Ragdoll.Title",NetworkKey="UltimateMenu.Ragdoll1";
         const int MaxRemote=8,MaxBones=12;
         bool Enabled=>MenuUI.Instance!=null&&MenuUI.Instance.IsModEnabled(Title);
         bool _registered,_hide=true;
@@ -23,12 +24,12 @@ namespace UltimateMenu
         float _speed=2f,_random=1f,_stretch=.03f,_duration=15f,_nextPoll;
         string _status="";
         Vector3 _vector=new Vector3(0,.35f,1),_rotation;
-        readonly string[] _vectorDraft=new string[3],_rotationDraft=new string[3];
-        bool _directionDirty;
         float _delay,_pendingStart=-1f;
         bool _closeMenu=true;
-        bool _advanced;
-        string _speedDraft,_randomDraft;
+        // Where the fall goes, seen from the head: on the spot, forward, backward, upward.
+        static readonly Vector3[] Directions={Vector3.zero,new Vector3(0,.35f,1),new Vector3(0,.35f,-1),new Vector3(0,1,.15f)};
+        static readonly string[] DirectionKeys={"Ragdoll.Dir.Here","Ragdoll.Dir.Front","Ragdoll.Dir.Back","Ragdoll.Dir.Up"};
+        const float MaxForce=30f,MaxSpin=10f;
         Doll _local;
         Player _publisher;
         Room _room;
@@ -95,8 +96,7 @@ namespace UltimateMenu
             _hide=MenuPrefs.GetInt("MUM_RagdollHide",1)==1;
             _speed=ValidSpeed(MenuPrefs.GetFloat("MUM_RagdollSpeed",2),2);
             _random=ValidSpeed(MenuPrefs.GetFloat("MUM_RagdollRandom",1),1);
-            _speedDraft=_speed.ToString("G",CultureInfo.InvariantCulture);
-            _randomDraft=_random.ToString("G",CultureInfo.InvariantCulture);
+            _speed=Mathf.Min(_speed,MaxForce);_random=Mathf.Min(_random,MaxSpin);
             _stretch=Mathf.Clamp(MenuPrefs.GetFloat("MUM_RagdollStretch",.03f),0,.15f);
             _duration=Mathf.Clamp(MenuPrefs.GetFloat("MUM_RagdollDuration",15),5,30);
             _delay=Mathf.Clamp(MenuPrefs.GetFloat("MUM_RagdollDelay",0),0,15);
@@ -107,8 +107,6 @@ namespace UltimateMenu
                 float r=MenuPrefs.GetFloat("MUM_RagdollRotation"+i,0);
                 _vector[i]=float.IsNaN(v)||float.IsInfinity(v)?0:v;
                 _rotation[i]=float.IsNaN(r)||float.IsInfinity(r)?0:Mathf.Clamp(r,-180,180);
-                _vectorDraft[i]=_vector[i].ToString("0.###",CultureInfo.InvariantCulture);
-                _rotationDraft[i]=_rotation[i].ToString("0.###",CultureInfo.InvariantCulture);
             }
         }
         void Update()
@@ -177,11 +175,11 @@ namespace UltimateMenu
             MenuPrefs.SetFloat("MUM_RagdollSpeed",_speed);MenuPrefs.SetFloat("MUM_RagdollRandom",_random);
             MenuPrefs.SetFloat("MUM_RagdollStretch",_stretch);MenuPrefs.SetFloat("MUM_RagdollDuration",_duration);
             MenuPrefs.SetFloat("MUM_RagdollDelay",_delay);MenuPrefs.SetInt("MUM_RagdollCloseMenu",_closeMenu?1:0);
+            for(int i=0;i<3;i++){MenuPrefs.SetFloat("MUM_RagdollVector"+i,_vector[i]);MenuPrefs.SetFloat("MUM_RagdollRotation"+i,_rotation[i]);}
         }
         void BeginActivation()
         {
             if(!Enabled)return;
-            if(_directionDirty){_status="Ragdoll.ValidateFirst";return;}
             if(_delay>0){_pendingStart=Time.unscaledTime+_delay;_status="";}
             else Trigger();
             if(_closeMenu&&(_pendingStart>=0||_local!=null))MenuUI.Instance?.HideForCapture();
@@ -189,7 +187,6 @@ namespace UltimateMenu
         void Trigger()
         {
             if(!Enabled||_local!=null)return;
-            if(_directionDirty){_status="Ragdoll.ValidateFirst";return;}
             var rig=VRRig.LocalRig;
             if(rig==null){_status="Ragdoll.NotReady";return;}
             float seed=new System.Random().Next(1,16000000);
@@ -674,30 +671,6 @@ namespace UltimateMenu
         void OnDisable()=>ResetAll();
         void OnDestroy()=>ResetAll();
         static float ValidSpeed(float value,float fallback)=>float.IsNaN(value)||float.IsInfinity(value)||value<0?fallback:value;
-        void DrawSpeed(MenuUI ui,string key,ref string draft,ref float value)
-        {
-            ui.Label(I18n.T(key)+(key=="Ragdoll.Multiplier"?" (×)":" (m/s)"),Theme.Text,10,true);
-            string edited=ui.TextField(draft);
-            if(edited==draft)return;
-            draft=edited;
-            if(float.TryParse(edited.Trim().Replace(',','.'),NumberStyles.Float,CultureInfo.InvariantCulture,out float parsed)&&
-                !float.IsNaN(parsed)&&!float.IsInfinity(parsed)&&parsed>=0&&parsed!=value)
-            {value=parsed;Save();}
-        }
-        void DrawInputs(MenuUI ui,string key,string[] values)
-        {
-            ui.Label(I18n.T(key),Theme.Text,10,true);
-            GUILayout.BeginHorizontal();
-            for(int i=0;i<3;i++)
-            {
-                GUILayout.Label(i==0?"X":i==1?"Y":"Z",UI.Sty(Theme.Dim,9),GUILayout.Width(16*UI.Scale));
-                string edited=ui.TextField(values[i]);
-                if(edited.Length>12)edited=edited.Substring(0,12);
-                if(edited!=values[i]){values[i]=edited;_directionDirty=true;}
-                if(i<2)GUILayout.Space(8*UI.Scale);
-            }
-            GUILayout.EndHorizontal();
-        }
         bool _snapReady,_snapPending,_snapStatus;
         void DrawPage(MenuUI ui)
         {
@@ -706,76 +679,44 @@ namespace UltimateMenu
         }
         void DrawPageBody(MenuUI ui)
         {
+            // 1) the button
             ui.BeginCard();
             if(ui.Btn(I18n.T(_local!=null?"Ragdoll.Restore":_pendingStart>=0?"Ragdoll.Cancel":"Ragdoll.Trigger"),ui.TA,Theme.Text))
             {if(_local!=null)RestoreLocal();else if(_pendingStart>=0)_pendingStart=-1;else BeginActivation();}
             if(_snapPending)ui.Label(I18n.T("Ragdoll.Countdown")+" "+Mathf.Max(0,Mathf.CeilToInt(_pendingStart-Time.unscaledTime))+"s",Theme.Text,10,true);
+            if(_snapStatus)ui.Label(I18n.T(_status),Theme.Text,9);
+            ui.Label(I18n.T(_network?"Ragdoll.SeenByOthers":"Ragdoll.SeenByMe"),Theme.Text,9);
+            ui.EndCard();
+
+            // 2) the fall
+            ui.Section(I18n.T("Ragdoll.How"));
+            ui.BeginCard();
+            var names=new string[Directions.Length];int current=-1;
+            for(int i=0;i<names.Length;i++){names[i]=I18n.T(DirectionKeys[i]);if((Directions[i]-_vector).sqrMagnitude<.0001f)current=i;}
+            int chosen=ui.ModePicker(names,current,2);
+            float force=ui.Slider(I18n.T("Ragdoll.Force"),_speed,0,MaxForce,"0");
+            float spin=ui.Slider(I18n.T("Ragdoll.Spin"),_random,0,MaxSpin,"0.0");
+            ui.EndCard();
+
+            // 3) the moment
+            ui.Section(I18n.T("Ragdoll.When"));
+            ui.BeginCard();
+            float delay=ui.IntSlider(I18n.T("Ragdoll.Wait")+" (s)",(int)_delay,0,15,150f);
+            float duration=ui.IntSlider(I18n.T("Ragdoll.StandUp")+" (s)",Mathf.RoundToInt(_duration),5,30,150f);
+            bool close=ui.Toggle(I18n.T("Ragdoll.CloseMenu"),_closeMenu);
             bool hide=ui.Toggle(I18n.T("Ragdoll.Hide"),_hide);
+            ui.EndCard();
+            ui.Label(I18n.T("Ragdoll.Responsibility"),Theme.Dim,9);
+
             if(hide!=_hide)
             {
                 _hide=hide;
                 if(_local!=null){RestoreRendering(_local);_local.Hide=hide;Publish();}
                 Save();
             }
-            if(_snapStatus)ui.Label(I18n.T(_status),Theme.Dim,9);
-            float delay=ui.IntSlider(I18n.T("Ragdoll.Delay"),(int)_delay,0,15);
-            bool close=ui.Toggle(I18n.T("Ragdoll.CloseMenu"),_closeMenu);
-            if(delay!=_delay||close!=_closeMenu){_delay=delay;_closeMenu=close;Save();}
-            DrawSpeed(ui,"Ragdoll.Multiplier",ref _speedDraft,ref _speed);
-            ui.Label("≈ "+(_vector.magnitude*_speed).ToString("0.##",CultureInfo.InvariantCulture)+" m/s",Theme.Dim,9);
-            ui.EndCard();
-            ui.ExpandableSection(I18n.T("VR.Advanced"),"",ref _advanced,()=>
-            {
-            ui.BeginCard();
-            DrawInputs(ui,"Ragdoll.Vector",_vectorDraft);
-            DrawInputs(ui,"Ragdoll.Rotation",_rotationDraft);
-            ui.Label(I18n.T("Ragdoll.AxesHint"),Theme.Dim,8);
-            if(ui.Btn(I18n.T("Ragdoll.Validate"),ui.TB3,Theme.Text))
-            {
-                if(RagdollInput.TryParse(_vectorDraft,float.MaxValue,out float[] v)&&RagdollInput.TryParse(_rotationDraft,180,out float[] r))
-                {
-                    _vector=new Vector3(v[0],v[1],v[2]);_rotation=new Vector3(r[0],r[1],r[2]);
-                    for(int i=0;i<3;i++){MenuPrefs.SetFloat("MUM_RagdollVector"+i,v[i]);MenuPrefs.SetFloat("MUM_RagdollRotation"+i,r[i]);}
-                    MenuPrefs.Save();_directionDirty=false;_status="Ragdoll.Validated";
-                }
-                else _status="Ragdoll.InvalidInput";
-            }
-            ui.EndCard();
-            ui.BeginCard();
-            DrawSpeed(ui,"Ragdoll.Random",ref _randomDraft,ref _random);
-            float stretch=ui.Slider(I18n.T("Ragdoll.Stretch"),_stretch,0,.15f,"0.00m");
-            float duration=ui.Slider(I18n.T("Ragdoll.Duration"),_duration,5,30,"0s");
-            if(stretch!=_stretch||duration!=_duration)
-            {_stretch=stretch;_duration=duration;Save();}
-            ui.EndCard();
-            ui.BeginCard();
-            ui.Label(I18n.T(_network?"Ragdoll.NetworkHint":"Ragdoll.LocalHint"),Theme.Dim,9);
-            ui.Label(I18n.T("Ragdoll.Responsibility"),Theme.Dim,8);
-            ui.EndCard();
-            });
-        }
-    }
-}
-#endregion
-
-#region RagdollInput
-namespace UltimateMenu
-{
-    using System;
-    using System.Globalization;
-
-    internal static class RagdollInput
-    {
-        internal static bool TryParse(string[] text,float limit,out float[] values)
-        {
-            values=new float[3];
-            if(text==null||text.Length!=3)return false;
-            for(int i=0;i<3;i++)
-            {
-                if(text[i]==null||text[i].Length>12||!float.TryParse(text[i].Trim().Replace(',','.'),NumberStyles.Float,CultureInfo.InvariantCulture,out values[i])||
-                    float.IsNaN(values[i])||float.IsInfinity(values[i])||Math.Abs(values[i])>limit)return false;
-            }
-            return true;
+            if(chosen!=current&&chosen>=0){_vector=Directions[chosen];_rotation=Vector3.zero;Save();}
+            if(!Mathf.Approximately(force,_speed)||!Mathf.Approximately(spin,_random)||delay!=_delay||duration!=Mathf.RoundToInt(_duration)||close!=_closeMenu)
+            {_speed=force;_random=spin;_delay=delay;_duration=duration;_closeMenu=close;Save();}
         }
     }
 }
@@ -786,6 +727,7 @@ namespace UltimateMenu
 {
     using System;
 
+    // Packs a pose to send it to the other players.
     internal static class RagdollPacket
     {
         internal const int Length=18;
@@ -807,6 +749,7 @@ namespace UltimateMenu
 namespace UltimateMenu
 {
 
+    // Finds the bones of the gorilla.
     internal static class RagdollSkeleton
     {
         internal static string Part(string name)
@@ -857,6 +800,7 @@ namespace UltimateMenu
 {
     using UnityEngine;
 
+    // Puts a pose on the visible body.
     internal static class RagdollVisualPose
     {
         internal static void Apply(Transform bone,Transform physics,bool root,Vector3 restPosition)

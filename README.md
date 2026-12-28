@@ -35,7 +35,7 @@
 &nbsp;
 <a href="https://www.anotheraxiom.com"><img src="https://cdn.prod.website-files.com/642eed5606709d7c70b1ccb1/6442dc80a71be63df952a1e9_Base%20AA%20logo%20wheel_256x256.png" width="64" alt="Gorilla Tag"></a>
 
-### **V1.8 Style** · **18 languages**
+### **V1.9 Style** · **18 languages**
 
 <p>
   <a href="https://github.com/MATTRAX64/UltimateMenu/releases/"><img src="https://github.githubassets.com/favicons/favicon.png" width="32" alt="GitHub Releases"></a>
@@ -60,13 +60,19 @@
 
 ![UltimateMenu interface preview](Thumbnail/Menu.png)
 
-![URP visual effects preview](Thumbnail/PostVolumeURP.png)
+<table>
+  <tr>
+    <td width="33%"><img src="Thumbnail/Tm1.png" alt="UltimateMenu Shaders preview 1"></td>
+    <td width="33%"><img src="Thumbnail/Tm2.png" alt="UltimateMenu Shaders preview 2"></td>
+    <td width="33%"><img src="Thumbnail/Tm3.png" alt="UltimateMenu Shaders preview 3"></td>
+  </tr>
+</table>
 
 </div>
 
 > **UltimateMenu is an independent community project. This project uses AI to help compress and optimize files before uploading them to GitHub.**
 
-## <img src="UltimateMenu/Assets/Menu/Icons/Sun.png" width="22" alt=""> What's new in v1.8
+## <img src="UltimateMenu/Assets/Menu/Icons/Sun.png" width="22" alt=""> What's new in v1.9
 
 The **Liquid Glass** interface uses URP post-processing to render glass effects in the menu.
 

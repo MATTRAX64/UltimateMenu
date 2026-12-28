@@ -77,9 +77,13 @@ namespace UltimateMenu
             bool hover = donate.Contains(Event.current.mousePosition);
             DrawDonatePulse(donate, 16f * unit, unit);
             UI.DrawGlass(donate,hover ? MenuStyle.Raised : MenuStyle.Surface,Mathf.RoundToInt(16f*unit));
-            float heart = Mathf.Min(38f*unit,height*.45f);
-            DrawMenuIcon(new Rect(donate.center.x-heart*.5f,donate.y+11f*unit,heart,heart),4);
-            GUI.Label(new Rect(donate.x,donate.yMax-UI.Px(9)*2-8f*unit,donate.width,UI.Px(9)*2+4f*unit),I18n.T("Core.donate_caption"),UI.Sty(Theme.Text,9,true,TextAnchor.MiddleCenter));
+            var donateStyle = UI.Sty(Theme.Text,9,true,TextAnchor.MiddleCenter);
+            float captionWidth = donate.width-8f*unit;
+            float donateHeight = donateStyle.CalcHeight(new GUIContent(I18n.T("Core.donate_caption")),captionWidth);
+            float heart = Mathf.Clamp(height-donateHeight-18f*unit,16f*unit,34f*unit);
+            float top = donate.center.y-(heart+donateHeight+2f*unit)*.5f;
+            DrawMenuIcon(new Rect(donate.center.x-heart*.5f,top,heart,heart),4);
+            GUI.Label(new Rect(donate.x+4f*unit,top+heart+2f*unit,captionWidth,donateHeight),I18n.T("Core.donate_caption"),donateStyle);
             if (ControlButton(donate,new GUIContent("",I18n.T("Core.glass_support")),GUIStyle.none)) Application.OpenURL(DonateUrl);
         }
 

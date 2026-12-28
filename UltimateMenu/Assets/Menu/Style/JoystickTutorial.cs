@@ -7,7 +7,7 @@ namespace UltimateMenu
 {
     public partial class MenuUI
     {
-        // Images embarquées : Assets/Menu/Icons/{LC,RC,CJ}.png
+        // Embedded images: Assets/Menu/Icons/{LC,RC,CJ}.png
         static Texture2D _tutLeftPad, _tutRightPad, _tutStickCap;
         static bool _tutImagesLoaded;
 
@@ -42,7 +42,7 @@ namespace UltimateMenu
             _tutStickCap = LoadEmbeddedPng("CJ");
         }
 
-        // ───────────────────────── Réglages : test des sticks + vidéo ─────────────────────────
+        // ---------- Settings: stick test + video ----------
         // Displays both joystick diagrams using the current stick positions.
         public void DrawJoystickTutorial(Vector2 left, Vector2 right)
         {
@@ -66,7 +66,7 @@ namespace UltimateMenu
             GUI.Label(new Rect(col.x, col.y, col.width, 24f * unit), I18n.T("VR.StickTest"), UI.Sty(Theme.Text, 10, true, TextAnchor.MiddleCenter));
             DrawPadWithStick(new Rect(col.x, col.y + 28f * unit, col.width, 150f * unit), useRight, stick, unit, .06f);
             DrawHandSelector(new Rect(col.x + 8f * unit, col.y + 184f * unit, col.width - 16f * unit, 34f * unit), useRight, unit, interfaceMenu);
-            GUI.Label(new Rect(col.x, col.y + 224f * unit, col.width, 26f * unit),
+            GUI.Label(new Rect(col.x, col.y + 226f * unit, col.width, 28f * unit),
                 "Quest 3 · " + I18n.T(useRight ? "VR.Right" : "VR.Left"), UI.Sty(Theme.Text, 9, false, TextAnchor.MiddleCenter));
         }
 
@@ -84,50 +84,22 @@ namespace UltimateMenu
             GUI.Label(close, I18n.T("VR.CloseGesture"), UI.Sty(Theme.Text, 9, true, TextAnchor.MiddleCenter));
         }
 
-        // ───────────────────────── Premier lancement : écran affiché à la place du menu ─────────────────────────
-        // Dessiné dans la fenêtre du menu 3D, devant le joueur, jusqu'à ce que le geste d'ouverture soit réussi.
-        internal void DrawFirstRunTutorial(GorillaInterface vr)
-        {
-            EnsureTutorialImages();
-            float unit = UI.Scale;
-            float margin = 22f * unit;
-            Rect window = _rect;
-            bool useRight = !vr.TutorialLeft;
-
-            DrawPadWithStick(new Rect(window.x + margin, window.y + 90f * unit, window.width - margin * 2f, 360f * unit),
-                useRight, DemoStick(), unit, .085f);
-
-            int step = vr.TutorialStep;
-            Rect steps = new Rect(window.x + margin * 2f, window.y + 465f * unit, window.width - margin * 4f, 42f * unit);
-            float half = (steps.width - 12f * unit) * .5f;
-            DrawStepPill(new Rect(steps.x, steps.y, half, steps.height), 180f, step == 0, step > 0, unit);
-            DrawStepPill(new Rect(steps.x + half + 12f * unit, steps.y, half, steps.height), 0f, step == 1, false, unit);
-        }
-
-        // Geste d'ouverture animé : bas, puis haut, puis retour au centre.
+        // Opening gesture: down, then up, then back to the center.
         static Vector2 DemoStick()
         {
             float t = Time.unscaledTime % 3.4f, y;
             if (t < .5f) y = 0f;
             else if (t < 1f) y = -Mathf.SmoothStep(0f, 1f, (t - .5f) / .5f);
             else if (t < 1.25f) y = -1f;
-            else if (t < 1.9f) y = Mathf.Lerp(-1f, 1f, Mathf.SmoothStep(0f, 1f, (t - 1.25f) / .65f));
+            else if (t < 1.55f) y = Mathf.Lerp(-1f, 1f, Mathf.SmoothStep(0f, 1f, (t - 1.25f) / .3f));
             else if (t < 2.2f) y = 1f;
             else if (t < 2.7f) y = Mathf.Lerp(1f, 0f, Mathf.SmoothStep(0f, 1f, (t - 2.2f) / .5f));
             else y = 0f;
             return new Vector2(0f, y);
         }
 
-        void DrawStepPill(Rect rect, float angle, bool active, bool done, float unit)
-        {
-            Color fill = active ? Theme.Accent : done ? MenuStyle.Raised : MenuStyle.Surface;
-            UI.DrawGlass(rect, fill, Mathf.RoundToInt(rect.height * .5f));
-            float size = 22f * unit;
-            DrawMenuIcon(new Rect(rect.center.x - size / 2, rect.center.y - size / 2, size, size), NavigationIcon("Arrow"), angle + 270f);
-        }
-
-        // ───────────────────────── Éléments communs ─────────────────────────
-        // Manette (LC/RC) avec le capuchon CJ posé sur le trou du joystick et déplacé selon `stick`.
+        // ---------- Shared parts ----------
+        // Controller (LC/RC) with the CJ cap placed on the stick hole and moved by `stick`.
         void DrawPadWithStick(Rect imageArea, bool useRight, Vector2 stick, float unit, float travel)
         {
             Texture2D pad = useRight ? _tutRightPad : _tutLeftPad;
@@ -142,7 +114,7 @@ namespace UltimateMenu
             Rect img = new Rect(imageArea.center.x - w * .5f, imageArea.y + (imageArea.height - h) * .5f, w, h);
             GUI.DrawTexture(img, pad, ScaleMode.StretchToFill, true);
 
-            // Centre du trou mesuré sur les PNG 300x500 : LC = (99,95), RC = (209.5,95.5)
+            // Center of the hole measured on the 300x500 PNGs: LC = (99,95), RC = (209.5,95.5)
             Vector2 hole = new Vector2(img.x + img.width * (useRight ? .698f : .330f), img.y + img.height * .190f);
             float capSize = img.width * .243f;
             stick = Vector2.ClampMagnitude(stick, 1f);

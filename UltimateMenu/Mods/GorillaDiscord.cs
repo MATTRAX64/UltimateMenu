@@ -2,11 +2,11 @@
 
 using UnityEngine;
 using System;
+using System.IO;
 using System.IO.Pipes;
 using System.Text;
+using System.Threading.Tasks;
 using System.Collections;
-using System.Reflection;
-using System.Linq;
 namespace UltimateMenu
 {
     public class GorillaDiscord : MonoBehaviour
@@ -20,23 +20,21 @@ namespace UltimateMenu
         private bool _pageRegistered, _connected, _helpOpen, _editId;
         private int _regTries, _nonce = 1;
         private float _updateTimer;
-        private string _appId = "", _currentRoom = "", _lastStatus = "", _customPrefix = "";
+        private string _appId = "", _currentRoom = "", _lastStatus = "", _customPrefix = "", _prefixText = "";
         private int _playerCount = 1;
         private long _startTimestamp;
         private NamedPipeClientStream? _pipe;
-        private System.Type? _photonType;
         void Awake()
         {
             Instance = this;
             _appId = MenuPrefs.GetString(PREFS_APP_ID, "");
             _editId=string.IsNullOrEmpty(_appId);
-            _customPrefix=SafeText(MenuPrefs.GetString("MUM_DiscordPrefix",""));
+            _prefixText=_customPrefix=SafeText(MenuPrefs.GetString("MUM_DiscordPrefix",""));
             _lastStatus = I18n.T("Discord.NotConnected");
         }
         void Start()
         {
             _startTimestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            CachePhoton();
             if (Enabled && !string.IsNullOrEmpty(_appId)) StartCoroutine(Connect());
         }
         void Update()
@@ -53,99 +51,111 @@ namespace UltimateMenu
             if (_connected && (_updateTimer += Time.deltaTime) >= UPDATE_INTERVAL) { _updateTimer = 0f; RefreshAndSend(); }
         }
         void TryRegister() { if (!_pageRegistered && MenuUI.Instance != null) { MenuUI.Instance.RegisterPage("Discord.Title", DrawPage, MenuCategory.Social); _pageRegistered = true; } }
-        void CachePhoton()
-        {
-            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
-            {
-                Type[] types;
-                try { types = asm.GetTypes(); }
-                catch (ReflectionTypeLoadException e) { types = e.Types.Where(x => x != null).ToArray(); }
-                catch { continue; }
-                foreach (var t in types)
-                    if (t.Name == "PhotonNetwork") { _photonType = t; return; }
-            }
-        }
         void Disconnect()
         {
+            _link++;
             _pipe?.Close();
             _pipe = null;
             _connected = false;
             _lastStatus = I18n.T("Discord.Disconnected");
         }
+
+        // Everything that waits for Discord runs outside the game's thread: a closed or slow Discord must never freeze the game.
+        int _link; bool _connecting, _sending;
         IEnumerator Connect()
         {
-            if (!Enabled) yield break;
+            if (!Enabled || _connecting) yield break;
+            _connecting = true;
             _lastStatus = I18n.T("Discord.Connecting"); _pipe?.Close(); _pipe = null; _connected = false;
-            for (int i = 0; i < 10; i++)
-                try { var p = new NamedPipeClientStream(".", $"discord-ipc-{i}", PipeDirection.InOut); p.Connect(300); if (p.IsConnected) { _pipe = p; break; } } catch { }
-            if (_pipe == null) { _lastStatus = I18n.T("Discord.PipeNotFound"); yield break; }
-            SendRaw(0, "{\"v\":1,\"client_id\":\"" + _appId + "\"}");
-            yield return new WaitForSeconds(1f);
-            try
+            int link = ++_link;
+            string hello = "{\"v\":1,\"client_id\":\"" + JsonEscape(_appId.Trim()) + "\"}";
+            var open = Task.Run(() => Open(hello));
+            float limit = Time.unscaledTime + 6f;
+            while (!open.IsCompleted && Time.unscaledTime < limit) yield return null;
+            _connecting = false;
+            if (!open.IsCompleted) { _ = open.ContinueWith(late => { if (late.Status == TaskStatus.RanToCompletion) open.Result.pipe?.Close(); }); _lastStatus = I18n.T("Discord.PipeNotFound"); yield break; }
+            var (pipe, answer) = open.Status == TaskStatus.RanToCompletion ? open.Result : ((NamedPipeClientStream?)null, "");
+            if (!Enabled || link != _link) { pipe?.Close(); yield break; }
+            if (pipe == null) { _lastStatus = I18n.T("Discord.PipeNotFound"); yield break; }
+            if (!answer.Contains("READY"))
             {
-                byte[] buf = new byte[4096]; _pipe.ReadTimeout = 500;
-                int n = _pipe.Read(buf, 0, buf.Length);
-                if (n > 8)
-                {
-                    string resp = Encoding.UTF8.GetString(buf, 8, n - 8);
-                    Debug.Log("[Discord] " + resp);
-                    if (resp.Contains("READY")) _lastStatus = I18n.T("Discord.Connected");
-                    else if (resp.Contains("Invalid")) { _lastStatus = I18n.T("Discord.InvalidAppID"); yield break; }
-                    else _lastStatus = I18n.T("Discord.Connected");
-                }
-                else _lastStatus = I18n.T("Discord.ConnectedEmptyResponse");
+                pipe.Close();
+                _lastStatus = I18n.T(answer.Contains("nvalid") ? "Discord.InvalidAppID" : "Discord.Error");
+                Log.Info("Discord refused the connection");
+                yield break;
             }
-            catch { _lastStatus = I18n.T("Discord.ConnectedTimeout"); }
-            _connected = true;
+            _pipe = pipe; _connected = true; _lastStatus = I18n.T("Discord.Connected");
             RefreshAndSend();
         }
+
+        static (NamedPipeClientStream? pipe, string answer) Open(string hello)
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                NamedPipeClientStream? pipe = null;
+                try
+                {
+                    pipe = new NamedPipeClientStream(".", "discord-ipc-" + i, PipeDirection.InOut);
+                    pipe.Connect(200);
+                    return (pipe, Exchange(pipe, 0, hello));
+                }
+                catch { pipe?.Dispose(); }
+            }
+            return (null, "");
+        }
+
+        // One message, one answer.
+        static string Exchange(NamedPipeClientStream pipe, int op, string json)
+        {
+            byte[] text = Encoding.UTF8.GetBytes(json), packet = new byte[8 + text.Length];
+            BitConverter.GetBytes(op).CopyTo(packet, 0); BitConverter.GetBytes(text.Length).CopyTo(packet, 4); text.CopyTo(packet, 8);
+            pipe.Write(packet, 0, packet.Length); pipe.Flush();
+            byte[] head = ReadExactly(pipe, 8);
+            int length = BitConverter.ToInt32(head, 4);
+            if (length < 0 || length > 1 << 20) throw new IOException("Unexpected Discord answer");
+            return Encoding.UTF8.GetString(ReadExactly(pipe, length));
+        }
+        static byte[] ReadExactly(Stream stream, int count)
+        {
+            var data = new byte[count];
+            for (int done = 0; done < count;)
+            {
+                int read = stream.Read(data, done, count - done);
+                if (read <= 0) throw new EndOfStreamException();
+                done += read;
+            }
+            return data;
+        }
+
         void RefreshAndSend()
         {
-            if (!Enabled) return;
-            if (GorillaRooms.Instance != null)
-                _currentRoom = typeof(GorillaRooms).GetField("currentRoomCode", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(GorillaRooms.Instance)?.ToString() ?? "";
-            try
-            {
-                if (_photonType != null)
-                {
-                    var room = _photonType.GetProperty("CurrentRoom", BindingFlags.Public | BindingFlags.Static)?.GetValue(null);
-                    if (room != null)
-                    {
-                        var p = room.GetType().GetProperty("PlayerCount") ?? room.GetType().GetProperty("playerCount");
-                        if (p != null) _playerCount = (int)p.GetValue(room);
-                    }
-                }
-            }
-            catch { }
-            SendPresence();
+            if (!Enabled || _pipe == null || _sending) return;
+            var room = Photon.Pun.PhotonNetwork.CurrentRoom;
+            _currentRoom = room != null ? room.Name : "";
+            _playerCount = room != null ? Mathf.Max(1, room.PlayerCount) : 1;
+            StartCoroutine(SendPresence(room != null ? Mathf.Max(_playerCount, room.MaxPlayers) : 1));
         }
-        void SendPresence()
+        IEnumerator SendPresence(int places)
         {
-            if (!Enabled) return;
-            if (_pipe == null || !_pipe.IsConnected) { _connected = false; _lastStatus = I18n.T("Discord.Disconnected"); return; }
-            bool inRoom = !string.IsNullOrEmpty(_currentRoom) && _currentRoom != "Menu";
+            var pipe = _pipe!; int link = _link;
+            bool inRoom = _currentRoom.Length > 0;
             string json = "{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":" + System.Diagnostics.Process.GetCurrentProcess().Id + ",\"activity\":{" +
                 "\"details\":\"" + JsonEscape((_customPrefix.Length>0?_customPrefix+" · ":"")+(inRoom?I18n.T("Discord.Room")+" "+SafeText(_currentRoom):I18n.T("Rooms.Menu"))) + "\"," +
                 "\"state\":\"" + JsonEscape(inRoom?_playerCount+" "+I18n.T("Stream.Players"):I18n.T("Rooms.Menu")) + "\"," +
                 "\"timestamps\":{\"start\":" + _startTimestamp + "}" +
-                (inRoom ? ",\"party\":{\"id\":\"" + JsonEscape(SafeText(_currentRoom)) + "\",\"size\":[" + _playerCount + ",20]}" : "") +
-                (inRoom ? ",\"buttons\":[{\"label\":\"Lancer Gorilla Tag\",\"url\":\"steam://run/" + STEAM_APP_ID + "\"}]" : "") +
+                (inRoom ? ",\"party\":{\"id\":\"" + JsonEscape(SafeText(_currentRoom)) + "\",\"size\":[" + _playerCount + "," + places + "]}" : "") +
+                (inRoom ? ",\"buttons\":[{\"label\":\"Gorilla Tag\",\"url\":\"https://store.steampowered.com/app/" + STEAM_APP_ID + "\"}]" : "") +
                 ",\"instance\":" + (inRoom ? "true" : "false") +
             "}},\"nonce\":\"" + (_nonce++) + "\"}";
-            SendRaw(1, json);
-
+            _sending = true;
+            var send = Task.Run(() => Exchange(pipe, 1, json));
+            while (!send.IsCompleted && link == _link) yield return null;
+            _sending = false;
+            if (link != _link) { _ = send.ContinueWith(late => late.Exception); yield break; }
+            if (send.Status != TaskStatus.RanToCompletion) { Disconnect(); yield break; }
+            if (send.Result.Contains("\"evt\":\"ERROR\"")) Log.Info("Discord did not accept the status");
         }
-        void SendRaw(int op, string json)
-        {
-            try
-            {
-                byte[] d = Encoding.UTF8.GetBytes(json); byte[] b = new byte[8 + d.Length];
-                b[0] = (byte)(op & 0xFF); b[1] = (byte)((op >> 8) & 0xFF); b[2] = (byte)((op >> 16) & 0xFF); b[3] = (byte)((op >> 24) & 0xFF);
-                b[4] = (byte)(d.Length & 0xFF); b[5] = (byte)((d.Length >> 8) & 0xFF); b[6] = (byte)((d.Length >> 16) & 0xFF); b[7] = (byte)((d.Length >> 24) & 0xFF);
-                d.CopyTo(b, 8); _pipe!.Write(b, 0, b.Length); _pipe.Flush();
-            }
-            catch (Exception e) { _connected = false; _lastStatus = I18n.T("Discord.Error") + " : " + e.Message; }
-        }
+        void OnDisable() { _connecting = _sending = false; if (_pipe != null) Disconnect(); }
         void OnDestroy() { _pipe?.Close(); }
         static string SafeText(string text)
         {
@@ -160,13 +170,17 @@ namespace UltimateMenu
             ui.BeginCard();
             ui.StatusPill(_lastStatus,_connected);
             ui.Label(I18n.T("UI.CustomMessage"),Theme.Text,10,true);
-            string prefix=SafeText(ui.TextField(_customPrefix));
+            // The text keeps its spaces while it is typed.
+            _prefixText=ui.TextField(_prefixText);
+            if(_prefixText.Length>64)_prefixText=_prefixText.Substring(0,64);
+            string prefix=SafeText(_prefixText);
             if(prefix!=_customPrefix){_customPrefix=prefix;MenuPrefs.SetString("MUM_DiscordPrefix",prefix);}
             ui.Label((_customPrefix.Length>0?_customPrefix+" · ":"")+I18n.T("Discord.Room")+" "+(string.IsNullOrEmpty(_currentRoom)?"ABCD":_currentRoom),Theme.Dim,9);
             if(_connected)
             {
                 GUILayout.BeginHorizontal();
                 if(ui.Btn(I18n.T("Discord.ForceUpdate"),ui.TB3,Theme.Text)&&Enabled)RefreshAndSend();
+                GUILayout.Space(8f*UI.Scale);
                 if(ui.Btn(I18n.T("Discord.DisconnectBtn"),ui.TB3,Theme.Text)&&Enabled)Disconnect();
                 GUILayout.EndHorizontal();
             }
@@ -177,12 +191,12 @@ namespace UltimateMenu
                 ui.Label(I18n.T("Discord.AppID"),Theme.Text,10,true);
                 _appId=ui.TextField(_appId);
                 if(ui.Btn(I18n.T("Discord.SaveConnect"),ui.TB3,Theme.Text)&&Enabled)
-                {MenuPrefs.SetString(PREFS_APP_ID,_appId.Trim());MenuPrefs.Save();_editId=false;StartCoroutine(Connect());}
+                    ui.Later(()=>{MenuPrefs.SetString(PREFS_APP_ID,_appId.Trim());MenuPrefs.Save();_editId=false;StartCoroutine(Connect());});
             }
             else
             {
                 ui.InfoRow(I18n.T("Discord.AppID"),"••••••••");
-                if(ui.Btn(I18n.T("UI.Edit"),ui.TB3,Theme.Text))_editId=true;
+                if(ui.Btn(I18n.T("UI.Edit"),ui.TB3,Theme.Text))ui.Later(()=>_editId=true);
             }
             ui.EndCard();
             ui.ExpandableSection(I18n.T("Discord.HowTo"),"",ref _helpOpen,()=>

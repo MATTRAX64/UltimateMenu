@@ -1,6 +1,6 @@
 Shader "Hidden/UltimateMenu/FrostedBackdrop"
 {
-    Properties { _MainTex ("UI texture", 2D) = "white" {} _Scene ("Processed scene", 2D) = "black" {} }
+    Properties { _MainTex ("UI texture", 2D) = "white" {} _Scene ("Blurred scene", 2D) = "black" {} }
     SubShader
     {
         Tags { "Queue"="Overlay" }
@@ -43,14 +43,10 @@ Shader "Hidden/UltimateMenu/FrostedBackdrop"
                 float2 offset=edgeNormal*(thickness*.85*bevel*bevel)*_Screen.xy;
                 float2 uv=i.pos.xy*_Screen.xy-offset;
                 if (_Screen.z>.5) uv.y=1-uv.y;
-                float2 b=13.0*scale*_Screen.xy;
-                half3 base=tex2D(_Scene,saturate(uv)).rgb*.28;
-                base+=.12*(tex2D(_Scene,saturate(uv+float2(b.x,0))).rgb+tex2D(_Scene,saturate(uv-float2(b.x,0))).rgb+
-                           tex2D(_Scene,saturate(uv+float2(0,b.y))).rgb+tex2D(_Scene,saturate(uv-float2(0,b.y))).rgb);
-                base+=.06*(tex2D(_Scene,saturate(uv+b)).rgb+tex2D(_Scene,saturate(uv-b)).rgb+
-                           tex2D(_Scene,saturate(uv+float2(b.x,-b.y))).rgb+tex2D(_Scene,saturate(uv+float2(-b.x,b.y))).rgb);
+                // _Scene is already blurred by MenuBlur: one clean read, so no doubled shapes behind the panel.
+                half3 base=tex2D(_Scene,saturate(uv)).rgb;
                 // A small chromatic split is visible only in the curved rim.
-                half3 prism = half3(tex2D(_Scene,saturate(uv-offset*.16)).r, base.g, tex2D(_Scene,saturate(uv+offset*.16)).b);
+                half3 prism = half3(tex2D(_Scene,saturate(uv-offset*.35)).r, base.g, tex2D(_Scene,saturate(uv+offset*.35)).b);
                 base=lerp(base,prism,bevel*.40);
                 float luma=dot(base, float3(.2126,.7152,.0722));
                 // Keep white labels readable over bright scenery; light themes get the inverse treatment.
