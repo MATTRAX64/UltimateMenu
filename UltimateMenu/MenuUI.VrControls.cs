@@ -29,6 +29,26 @@ namespace UltimateMenu
         readonly Dictionary<string, Vector2> _vrScrollRequests = new Dictionary<string, Vector2>();
         readonly Stack<VrScroll> _vrScrollStack = new Stack<VrScroll>();
         bool _vrInDraw, _vrKeyboardDrawing, _vrEnsureVisible;
+        // The VR panel keeps its picture: while nothing is touched, 30 new ones per second are enough.
+        const float VrIdleStep = .03f, VrBusyTime = .6f;
+        float _vrNextDraw, _vrBusyUntil;
+        int _vrDrawFrame = -1;
+        bool _vrSkipDraw;
+        string _vrDrawnFocus;
+        bool KeepVrPicture(GorillaInterface vr)
+        {
+            if (_vrDrawFrame == Time.frameCount) return _vrSkipDraw; // one answer for all the events of a frame
+            _vrDrawFrame = Time.frameCount;
+            float now = Time.unscaledTime;
+            if (_vrPress != null || _vrAdjustKey != null || _vrPointerSlider != null || _vrTextTarget != null || _vrScrollRequests.Count > 0
+                || _vrInertiaScroll != null || _vrSlideScroll != null || _vrSlidePress != null || _vrEnsureVisible || _pendingNav.HasValue || vr.TutorialActive)
+                _vrBusyUntil = now + VrBusyTime;
+            _vrSkipDraw = _menuLayoutReady && _menuLayoutCast && _vrMenuTexture != null && _vrMenuTexture.IsCreated()
+                && _vrMenuTexture.width == Mathf.Max(1, Screen.width) && _vrMenuTexture.height == Mathf.Max(1, Screen.height)
+                && _vrFocus == _vrDrawnFocus && now >= _vrBusyUntil && now < _vrNextDraw;
+            if (!_vrSkipDraw) { _vrNextDraw = now + VrIdleStep; _vrDrawnFocus = _vrFocus; }
+            return _vrSkipDraw;
+        }
         string _vrFocus, _vrPress, _vrAdjustKey, _vrKeyboardTarget, _vrTextTarget, _vrTextResult;
         string _vrKeyboardValue = "";
         bool _vrUpper = true;
@@ -261,6 +281,13 @@ namespace UltimateMenu
             _vrPress = null; GUI.changed = true; return true;
         }
         public static bool IsVrActivation { get; private set; }
+        // The wrapper below paints a Surface background, so its text follows that palette.
+        static readonly Action<GUIStyle> OnSurface = style =>
+        {
+            MenuStyle.ClearBackground(style);
+            style.normal.textColor = style.hover.textColor = style.active.textColor = style.focused.textColor = Theme.Text;
+            style.onNormal.textColor = style.onHover.textColor = style.onActive.textColor = style.onFocused.textColor = Theme.Text;
+        };
         public static bool ControlButton(Rect rect, string text, GUIStyle style)
             => ControlButton(rect, new GUIContent(text), style);
         public static bool ControlButton(Rect rect, GUIContent text, GUIStyle style)
@@ -272,11 +299,7 @@ namespace UltimateMenu
                 int motionId = GUIUtility.GetControlID(FocusType.Passive);
                 float hover = MenuStyle.Animate("common-button:" + motionId, rect.Contains(Event.current.mousePosition) ? 1f : 0f);
                 UI.DrawGlass(rect, Color.Lerp(MenuStyle.Surface, MenuStyle.Raised, hover), Mathf.RoundToInt(12f * UI.Scale));
-                style = new GUIStyle(style);
-                MenuStyle.ClearBackground(style);
-                // This wrapper paints a Surface background, so its text follows that palette.
-                style.normal.textColor = style.hover.textColor = style.active.textColor = style.focused.textColor = Theme.Text;
-                style.onNormal.textColor = style.onHover.textColor = style.onActive.textColor = style.onFocused.textColor = Theme.Text;
+                style = UI.Variant(style, 2, Theme.Text, OnSurface);
             }
             bool clicked = GUI.Button(rect, text, style);
             var ui = Instance;
@@ -379,7 +402,7 @@ namespace UltimateMenu
                 Rect box = new Rect(_rect.x + 12 * UI.Scale, _rect.y + 80 * UI.Scale, _rect.width - 24 * UI.Scale, _rect.height - 100 * UI.Scale);
                 UI.DrawRounded(box, Theme.BG2, Mathf.RoundToInt(18 * UI.Scale));
                 if (_vrKeyboardTarget == "@rebind") { DrawVrKeyBinding(box); return; }
-                GUI.Label(new Rect(box.x + 12, box.y + 8, box.width - 24, 45 * UI.Scale), _vrKeyboardValue, UI.Sty(Theme.Text, 14));
+                GUI.Label(new Rect(box.x + 12, box.y + 8, box.width - 24, 45 * UI.Scale), _vrKeyboardValue, UI.SharedSty(Theme.Text, 14));
                 string[] rows = { "1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM", "-_.,@/:" };
                 float cell = (box.width - 24) / 10f, h = Mathf.Min(44 * UI.Scale, (box.height - 100 * UI.Scale) / 7f);
                 for (int row = 0; row < rows.Length; row++)
@@ -409,7 +432,7 @@ namespace UltimateMenu
         }
         void DrawVrKeyBinding(Rect box)
         {
-            GUI.Label(new Rect(box.x + 12, box.y + 8, box.width - 24, 35 * UI.Scale), I18n.T("Core.waiting_key"), UI.Sty(Theme.Text, 12));
+            GUI.Label(new Rect(box.x + 12, box.y + 8, box.width - 24, 35 * UI.Scale), I18n.T("Core.waiting_key"), UI.SharedSty(Theme.Text, 12));
             var keys = new List<KeyCode>();
             for (int i = 0; i < 26; i++) keys.Add((KeyCode)((int)KeyCode.A + i));
             for (int i = 0; i < 10; i++) keys.Add((KeyCode)((int)KeyCode.Alpha0 + i));

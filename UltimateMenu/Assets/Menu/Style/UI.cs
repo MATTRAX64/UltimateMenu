@@ -97,14 +97,89 @@ namespace UltimateMenu
             };
 
         // The same style for every plain label that looks the same. Never change what it returns: use Sty for that.
-        static readonly Dictionary<(int, Color, int, int, TextAnchor), GUIStyle> SharedStyles = new Dictionary<(int, Color, int, int, TextAnchor), GUIStyle>();
-        internal static GUIStyle SharedSty(Color c, float s, bool bold, TextAnchor align)
+        static readonly Dictionary<(int, Color, int, int, TextAnchor, int), GUIStyle> SharedStyles = new Dictionary<(int, Color, int, int, TextAnchor, int), GUIStyle>();
+        internal const int OneLine = 1, PlainText = 2, Cut = 4, NoPadding = 8;
+        // px: a size already in pixels, 0 to use s.
+        internal static GUIStyle SharedSty(Color c, float s = 10, bool bold = false, TextAnchor align = TextAnchor.MiddleLeft, int look = 0, int px = 0)
         {
             Font font = FontFor(bold || Theme.BoldText);
-            var key = (GUI.skin.GetInstanceID(), Readable(c), Px(s), font != null ? font.GetInstanceID() : 0, align);
+            if (px == 0) px = Px(s);
+            var key = (GUI.skin.GetInstanceID(), Readable(c), px, font != null ? font.GetInstanceID() : 0, align, look);
             if (SharedStyles.TryGetValue(key, out var style)) return style;
-            if (SharedStyles.Count >= 256) SharedStyles.Clear(); // a color being chosen gives many shades
-            return SharedStyles[key] = Sty(c, s, bold, align);
+            style = Sty(c, s, bold, align);
+            style.fontSize = px;
+            if ((look & OneLine) != 0) style.wordWrap = false;
+            if ((look & PlainText) != 0) style.richText = false;
+            if ((look & Cut) != 0) style.clipping = TextClipping.Clip;
+            if ((look & NoPadding) != 0) style.padding = new RectOffset(0, 0, 0, 0);
+            return SharedStyles[key] = Keep(style);
+        }
+
+        // Making a style costs time and memory, and the menu needs hundreds per frame: the same ones are used again. Never change them.
+        static readonly HashSet<GUIStyle> Kept = new HashSet<GUIStyle>();
+        static readonly Dictionary<(GUIStyle, int, Color), GUIStyle> Variants = new Dictionary<(GUIStyle, int, Color), GUIStyle>();
+        static readonly Dictionary<(int, Color, Color, int, int, int, int, int), GUIStyle> SharedBoxes = new Dictionary<(int, Color, Color, int, int, int, int, int), GUIStyle>();
+        static readonly Dictionary<(int, int, int, int), GUIStyle> SharedSpaces = new Dictionary<(int, int, int, int), GUIStyle>();
+        static GUIStyle Keep(GUIStyle style)
+        {
+            if (Kept.Count >= 768) ClearStyles(); // a color being chosen gives many shades
+            Kept.Add(style);
+            return style;
+        }
+        internal static void ClearStyles() { Kept.Clear(); Variants.Clear(); SharedStyles.Clear(); SharedBoxes.Clear(); SharedSpaces.Clear(); }
+
+        // A copy of a style with a change. Kept only when the style itself is: another one can still change.
+        internal static GUIStyle Variant(GUIStyle source, int kind, Color color, Action<GUIStyle> change)
+        {
+            bool keep = Kept.Contains(source);
+            if (keep && Variants.TryGetValue((source, kind, color), out var style)) return style;
+            style = new GUIStyle(source);
+            change(style);
+            if (!keep) return style;
+            Keep(style);
+            if (Kept.Contains(source)) Variants[(source, kind, color)] = style;
+            return style;
+        }
+        static readonly Action<GUIStyle> CutLine = style => { style.wordWrap = false; style.clipping = TextClipping.Clip; };
+        static readonly Action<GUIStyle> CutLeftLine = style => { style.wordWrap = false; style.clipping = TextClipping.Clip; style.alignment = TextAnchor.MiddleLeft; };
+        internal static GUIStyle SingleLine(GUIStyle source, bool left = false) => Variant(source, left ? 1 : 0, default, left ? CutLeftLine : CutLine);
+
+        // textOnly: the button is drawn apart, this is only its text.
+        internal static GUIStyle SharedBtn(Color bg, Color tc, int radius, Font font, bool wrap, bool textOnly, int px = 0)
+        {
+            if (font == null) font = FontFor(true);
+            if (px == 0) px = Px(10);
+            var key = (GUI.skin.GetInstanceID(), bg, tc, px, font != null ? font.GetInstanceID() : 0, radius, RowMargin, (wrap ? 1 : 0) | (textOnly ? 2 : 0));
+            if (SharedBoxes.TryGetValue(key, out var style)) return style;
+            style = BtnRoundedS(bg, tc, 10, radius);
+            style.fontSize = px; style.font = font; style.wordWrap = wrap;
+            if (textOnly) MenuStyle.ClearBackground(style);
+            return SharedBoxes[key] = Keep(style);
+        }
+        // The same button text, a little smaller when it is too long. Only measured when it is drawn.
+        internal static GUIStyle FittedBtn(Color bg, Color tc, int radius, Font font, bool textOnly, string text, float width)
+        {
+            var style = SharedBtn(bg, tc, radius, font, false, textOnly);
+            if (Event.current.type != EventType.Repaint) return style;
+            var content = new GUIContent(text);
+            while (style.fontSize > 9 && style.CalcSize(content).x > width) style = SharedBtn(bg, tc, radius, font, false, textOnly, style.fontSize - 1);
+            return style;
+        }
+        internal static GUIStyle SharedCard(Color bg, int radius, bool empty)
+        {
+            var key = (GUI.skin.GetInstanceID(), bg, default(Color), -1, 0, radius, CardMargin, empty ? 1 : 0);
+            if (SharedBoxes.TryGetValue(key, out var style)) return style;
+            style = CardRoundedS(bg, radius);
+            if (empty) style.normal.background = null;
+            return SharedBoxes[key] = Keep(style);
+        }
+        // Empty boxes that only keep a distance.
+        internal static GUIStyle Spaced(int margin, int side, int top)
+        {
+            var key = (margin, side, top, 0);
+            if (SharedSpaces.TryGetValue(key, out var style)) return style;
+            style = new GUIStyle(GUIStyle.none) { margin = new RectOffset(0, 0, margin, margin), padding = new RectOffset(side, side, top, 0) };
+            return SharedSpaces[key] = Keep(style);
         }
 
         // Status colors are too dark as text: pull them toward the text color.
@@ -114,8 +189,8 @@ namespace UltimateMenu
         // One vertical rhythm for the whole menu. Neighboring margins collapse, so gaps never add up.
         internal static int CardMargin => Mathf.RoundToInt(11f * Scale);
         internal static int RowMargin => Mathf.RoundToInt(7f * Scale);
-        internal static GUIStyle RowStyle => new GUIStyle(GUIStyle.none) { margin = new RectOffset(0, 0, RowMargin, RowMargin) };
-        internal static GUIStyle PanelStyle => new GUIStyle(GUIStyle.none) { margin = new RectOffset(0, 0, CardMargin, CardMargin) };
+        internal static GUIStyle RowStyle => Spaced(RowMargin, 0, 0);
+        internal static GUIStyle PanelStyle => Spaced(CardMargin, 0, 0);
 
         static readonly Texture2D[] Chevrons = new Texture2D[2];
         static Texture2D Chevron(bool down)
@@ -297,6 +372,7 @@ namespace UltimateMenu
             foreach (var kv in _roundedCache) if (kv.Value != null) UnityEngine.Object.Destroy(kv.Value);
             _roundedCache.Clear();
             _roundedShapes.Clear();
+            ClearStyles();
         }
     }
 

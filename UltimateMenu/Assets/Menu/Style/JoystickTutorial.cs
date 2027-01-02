@@ -63,16 +63,16 @@ namespace UltimateMenu
 
         void DrawStickTest(Rect col, bool useRight, Vector2 stick, float unit, GorillaInterface interfaceMenu)
         {
-            GUI.Label(new Rect(col.x, col.y, col.width, 24f * unit), I18n.T("VR.StickTest"), UI.Sty(Theme.Text, 10, true, TextAnchor.MiddleCenter));
+            GUI.Label(new Rect(col.x, col.y, col.width, 24f * unit), I18n.T("VR.StickTest"), UI.SharedSty(Theme.Text, 10, true, TextAnchor.MiddleCenter));
             DrawPadWithStick(new Rect(col.x, col.y + 28f * unit, col.width, 150f * unit), useRight, stick, unit, .06f);
             DrawHandSelector(new Rect(col.x + 8f * unit, col.y + 184f * unit, col.width - 16f * unit, 34f * unit), useRight, unit, interfaceMenu);
             GUI.Label(new Rect(col.x, col.y + 226f * unit, col.width, 28f * unit),
-                "Quest 3 · " + I18n.T(useRight ? "VR.Right" : "VR.Left"), UI.Sty(Theme.Text, 9, false, TextAnchor.MiddleCenter));
+                "Quest 3 · " + I18n.T(useRight ? "VR.Right" : "VR.Left"), UI.SharedSty(Theme.Text, 9, false, TextAnchor.MiddleCenter));
         }
 
         void DrawOpenMenuVideo(Rect col, float unit)
         {
-            GUI.Label(new Rect(col.x, col.y, col.width, 24f * unit), I18n.T("VR.OpenGesture"), UI.Sty(Theme.Text, 10, true, TextAnchor.MiddleCenter));
+            GUI.Label(new Rect(col.x, col.y, col.width, 24f * unit), I18n.T("VR.OpenGesture"), UI.SharedSty(Theme.Text, 10, true, TextAnchor.MiddleCenter));
 
             Rect frame = new Rect(col.x, col.y + 28f * unit, col.width, 192f * unit);
             UI.DrawGlass(frame, MenuStyle.Input, Mathf.RoundToInt(14f * unit));
@@ -81,7 +81,7 @@ namespace UltimateMenu
 
             Rect close = new Rect(col.x + 8f * unit, col.y + 226f * unit, col.width - 16f * unit, 28f * unit);
             UI.DrawGlass(close, MenuStyle.Surface, Mathf.RoundToInt(14f * unit));
-            GUI.Label(close, I18n.T("VR.CloseGesture"), UI.Sty(Theme.Text, 9, true, TextAnchor.MiddleCenter));
+            GUI.Label(close, I18n.T("VR.CloseGesture"), UI.SharedSty(Theme.Text, 9, true, TextAnchor.MiddleCenter));
         }
 
         // Opening gesture: down, then up, then back to the center.
@@ -137,7 +137,7 @@ namespace UltimateMenu
                 string label = I18n.T(i == 0 ? "VR.Left" : "VR.Right");
                 Rect tab = new Rect(selector.x + 3f * unit + i * tabWidth, selector.y, tabWidth, selector.height);
                 Color text = (useRight == (i == 1)) && !MenuStyle.Custom ? MenuStyle.OnAccent : Theme.Text;
-                GUI.Label(tab, label, UI.Sty(text, 9, true, TextAnchor.MiddleCenter));
+                GUI.Label(tab, label, UI.SharedSty(text, 9, true, TextAnchor.MiddleCenter));
                 if (ControlButton(tab, new GUIContent("", label), GUIStyle.none)) interfaceMenu?.SetMenuLeft(i == 0);
             }
         }

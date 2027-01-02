@@ -1071,6 +1071,7 @@ namespace UltimateMenu
             if (!_visible && !cast) { _menuLayoutReady = false; _crashConsentShownAt = -1f; return; }
             if (!_visible && frozenCast) { _menuLayoutReady = false; return; }
             if (!_visible && Event.current.type != EventType.Layout && Event.current.type != EventType.Repaint) return;
+            if (!_visible && KeepVrPicture(vr)) return;
             if (Event.current.type == EventType.Layout)
             {
                 _menuLayoutReady = true;
@@ -1199,9 +1200,9 @@ namespace UltimateMenu
                 if (logo != null) GUI.DrawTexture(new Rect(_rect.center.x - logoSize * 0.5f, middle - 87f * unit, logoSize, logoSize), logo, ScaleMode.ScaleToFit, true);
                 float shift = logo != null ? 67f * unit : 0f; // keeps logo + name + version centred in the window
                 GUI.Label(new Rect(_rect.x, middle + shift - 44f * unit, _rect.width, 40f * unit),
-                    Log.PluginName ?? "UltimateMenu", UI.Sty(Theme.Text, 26, true, TextAnchor.LowerCenter));
+                    Log.PluginName ?? "UltimateMenu", UI.SharedSty(Theme.Text, 26, true, TextAnchor.LowerCenter));
                 GUI.Label(new Rect(_rect.x, middle + shift + 2f * unit, _rect.width, 24f * unit),
-                    "v" + (Log.PluginVersion ?? "?"), UI.Sty(UI.SecondaryText, 13, false, TextAnchor.UpperCenter));
+                    "v" + (Log.PluginVersion ?? "?"), UI.SharedSty(UI.SecondaryText, 13, false, TextAnchor.UpperCenter));
             }
             finally { GUI.color = previousColor; RenderTexture.active = previous; }
             vr.PresentBackCast(_vrBackTexture, crop, _rect);
@@ -1268,7 +1269,7 @@ namespace UltimateMenu
                 if (cast || !FrostedBackdrop.Draw(_rect, panelFill, radius))
                     UI.DrawGlass(_rect, panelFill, radius, panel: true);
                 GUI.Label(new Rect(_rect.x + margin, _rect.y + 15f * unit, _rect.width - margin * 2f, 32f * unit),
-                    Log.PluginName ?? "UltimateMenu", UI.Sty(Theme.Text, 18, true, TextAnchor.MiddleCenter));
+                    Log.PluginName ?? "UltimateMenu", UI.SharedSty(Theme.Text, 18, true, TextAnchor.MiddleCenter));
 
                 if (showTutorial) { if (tutorialVr != null) DrawFirstRunTutorial(tutorialVr, margin, unit); return; }
                 if (_layoutLanguage) { DrawFirstRunLanguage(margin, unit); return; }
@@ -1296,7 +1297,7 @@ namespace UltimateMenu
                 for (int i = 0; i < 3; i++)
                 {
                     Rect tab = new Rect(bar.x + 3f * unit + tabWidth * i, bar.y + 3f * unit, tabWidth, bar.height - 6f * unit);
-                    GUI.Label(tab, labels[i], UI.Sty(i == activeTab ? MenuStyle.OnAccent : Theme.Text, 11, i == activeTab, TextAnchor.MiddleCenter));
+                    GUI.Label(tab, labels[i], UI.SharedSty(i == activeTab ? MenuStyle.OnAccent : Theme.Text, 11, i == activeTab, TextAnchor.MiddleCenter));
                     if (ControlButton(tab, new GUIContent("", labels[i]), GUIStyle.none)) NavigateTo(i == 0 ? -1 : i == 1 ? -2 : -4);
                 }
                 float footerHeight = FooterHeight(unit);
@@ -1365,9 +1366,16 @@ namespace UltimateMenu
             float y = _rect.yMax - FooterHeight(unit);
             DrawVersionFooter(y, unit);
             GUI.Label(new Rect(_rect.x + margin, y, 150f * unit, FooterRow * unit),
-                KeyLayout.Display(_keyMenu) + "  ·  " + I18n.T("Core.close_footer"), UI.Sty(Theme.Dim, 9));
-            GUI.Label(new Rect(_rect.xMax - margin - 76f * unit, y, 76f * unit, FooterRow * unit), FooterClock(), UI.Sty(Theme.Text, 11, false, TextAnchor.MiddleRight));
+                KeyLayout.Display(_keyMenu) + "  ·  " + I18n.T("Core.close_footer"), UI.SharedSty(Theme.Dim, 9));
+            GUI.Label(new Rect(_rect.xMax - margin - 76f * unit, y, 76f * unit, FooterRow * unit), FooterClock(), UI.SharedSty(Theme.Text, 11, false, TextAnchor.MiddleRight));
         }
+        static readonly Action<GUIStyle> FooterText = style =>
+        {
+            style.padding = new RectOffset(0, 0, 0, 0);
+            style.margin = new RectOffset(0, 0, 0, 0);
+            style.wordWrap = false;
+            style.clipping = TextClipping.Overflow;
+        };
         void DrawVersionFooter(float y, float unit)
         {
             bool test = Log.ReleaseStatusKey == "Release.Test";
@@ -1375,8 +1383,8 @@ namespace UltimateMenu
             Color color = ReleaseVersionColor(test ? 1 : outdated ? -1 : 0);
             string text = "v" + (Log.PluginVersion ?? "?") + (test ? " · Test" : "");
             if (Log.DownloadStatusKey.Length > 0) text = I18n.T(Log.DownloadStatusKey);
-            var style = UI.Sty(color, 13, true, TextAnchor.MiddleCenter);
-            var keyStyle = UI.Sty(Theme.Dim, 9);
+            var style = UI.SharedSty(color, 13, true, TextAnchor.MiddleCenter);
+            var keyStyle = UI.SharedSty(Theme.Dim, 9);
             string keyText = KeyLayout.Display(_keyMenu) + "  ·  " + I18n.T("Core.close_footer");
             float minX = _rect.x + 22f * unit + Mathf.Max(150f * unit, keyStyle.CalcSize(new GUIContent(keyText)).x) + 12f * unit;
             float maxX = _rect.xMax - 22f * unit - 76f * unit - 12f * unit;
@@ -1387,11 +1395,8 @@ namespace UltimateMenu
             float gap = showAction ? 6f * unit : 0f;
             // Fit the full status in its reserved footer area, including the download icon.
             while (style.fontSize > 9 && style.CalcSize(new GUIContent(text)).x + iconSize + gap > available)
-                style.fontSize--;
-            style.padding = new RectOffset(0, 0, 0, 0);
-            style.margin = new RectOffset(0, 0, 0, 0);
-            style.wordWrap = false;
-            style.clipping = TextClipping.Overflow;
+                style = UI.SharedSty(color, 13, true, TextAnchor.MiddleCenter, 0, style.fontSize - 1);
+            style = UI.Variant(style, 3, default, FooterText);
             float width = Mathf.Ceil(style.CalcSize(new GUIContent(text)).x) + 4f * unit;
             float total = width + iconSize + gap;
             float left = Mathf.Clamp(_rect.center.x - total * .5f, minX, Mathf.Max(minX, maxX - total));
@@ -1428,7 +1433,7 @@ namespace UltimateMenu
             UI.DrawOutline(box, new Color(Theme.Text.r, Theme.Text.g, Theme.Text.b, .16f), radius, 1f);
             UI.DrawRounded(box, fill, radius);
             GUI.Label(new Rect(box.x, box.y, box.width, 36f * unit),
-                I18n.T("Release.RestartNow"), UI.Sty(Theme.Text, 13, true, TextAnchor.MiddleCenter));
+                I18n.T("Release.RestartNow"), UI.SharedSty(Theme.Text, 13, true, TextAnchor.MiddleCenter));
             var no = new Rect(box.x + 12f * unit, box.y + 40f * unit, 164f * unit, 36f * unit);
             var yes = new Rect(no.xMax + 8f * unit, no.y, no.width, no.height);
             bool decline = ButtonAt(no, I18n.T("Crash.ConsentNo"), false), accept = ButtonAt(yes, I18n.T("Crash.ConsentYes"), true);
@@ -1559,12 +1564,7 @@ namespace UltimateMenu
             }
             // Keep the glass rim and shadow inside the scroll viewport on both sides.
             int inset = Mathf.CeilToInt(12f * UI.Scale);
-            var contentStyle = new GUIStyle(GUIStyle.none)
-            {
-                padding = new RectOffset(inset, inset, inset, 0),
-                margin = new RectOffset(0, 0, 0, 0)
-            };
-            GUILayout.BeginVertical(contentStyle, GUILayout.ExpandWidth(true));
+            GUILayout.BeginVertical(UI.Spaced(0, inset, inset), GUILayout.ExpandWidth(true));
             return scroll;
         }
 
@@ -1619,7 +1619,7 @@ namespace UltimateMenu
             DrawMenuIcon(new Rect(row.x + 12f * UI.Scale, row.center.y - 9f * UI.Scale, 18f * UI.Scale, 18f * UI.Scale), NavigationIcon(ModIconNames[title]));
             float arrow = 14f * UI.Scale, right = row.xMax - 12f * UI.Scale - arrow;
             var toggle = new Rect(right - 58f * UI.Scale, row.center.y - 11.5f * UI.Scale, 46f * UI.Scale, 23f * UI.Scale);
-            GUI.Label(new Rect(row.x + 39f * UI.Scale, row.y, toggle.x - row.x - 45f * UI.Scale, row.height), I18n.T(title), UI.Sty(Theme.Text, 10, false, TextAnchor.MiddleLeft));
+            GUI.Label(new Rect(row.x + 39f * UI.Scale, row.y, toggle.x - row.x - 45f * UI.Scale, row.height), I18n.T(title), UI.SharedSty(Theme.Text, 10, false, TextAnchor.MiddleLeft));
             UI.DrawChevron(new Rect(right, row.center.y - arrow * .5f, arrow, arrow), 0f, Theme.Text);
             if (mod.HasActivation)
             {
@@ -1639,10 +1639,10 @@ namespace UltimateMenu
             Rect row = GUILayoutUtility.GetRect(GUIContent.none, UI.RowStyle, GUILayout.Height(39f * UI.Scale), GUILayout.ExpandWidth(true));
             UI.DrawGlass(row, MenuStyle.Surface, Mathf.RoundToInt(row.height * 0.5f));
             if (icon >= 0) DrawMenuIcon(new Rect(row.x + 12f * UI.Scale, row.center.y - 9f * UI.Scale, 18f * UI.Scale, 18f * UI.Scale), icon);
-            GUI.Label(new Rect(row.x + (icon >= 0 ? 39f : 13f) * UI.Scale, row.y, row.width * 0.4f - 26f * UI.Scale, row.height), label, UI.Sty(Theme.Text, 10, false, TextAnchor.MiddleLeft));
+            GUI.Label(new Rect(row.x + (icon >= 0 ? 39f : 13f) * UI.Scale, row.y, row.width * 0.4f - 26f * UI.Scale, row.height), label, UI.SharedSty(Theme.Text, 10, false, TextAnchor.MiddleLeft));
             float arrow = 14f * UI.Scale, right = row.xMax - 12f * UI.Scale - arrow;
             UI.DrawChevron(new Rect(right, row.center.y - arrow * .5f, arrow, arrow), 0f, Theme.Text);
-            GUI.Label(new Rect(row.x + row.width * 0.4f, row.y, right - 10f * UI.Scale - row.x - row.width * 0.4f, row.height), value, UI.Sty(Theme.Dim, 10, false, TextAnchor.MiddleRight));
+            GUI.Label(new Rect(row.x + row.width * 0.4f, row.y, right - 10f * UI.Scale - row.x - row.width * 0.4f, row.height), value, UI.SharedSty(Theme.Dim, 10, false, TextAnchor.MiddleRight));
             if (ControlButton(row, new GUIContent("", label), GUIStyle.none)) action();
         }
 
@@ -1655,8 +1655,8 @@ namespace UltimateMenu
             var image = new Rect(row.x + 18f * UI.Scale, row.center.y - size * 0.5f, size, size);
             DrawMenuIcon(image, icon);
             float x = image.xMax + 16f * UI.Scale;
-            GUI.Label(new Rect(x, row.y + 13f * UI.Scale, row.xMax - x - 30f * UI.Scale, 25f * UI.Scale), title, UI.Sty(Theme.Text, 13, true));
-            GUI.Label(new Rect(x, row.y + 39f * UI.Scale, row.xMax - x - 30f * UI.Scale, 23f * UI.Scale), subtitle, UI.Sty(Theme.Dim, 10));
+            GUI.Label(new Rect(x, row.y + 13f * UI.Scale, row.xMax - x - 30f * UI.Scale, 25f * UI.Scale), title, UI.SharedSty(Theme.Text, 13, true));
+            GUI.Label(new Rect(x, row.y + 39f * UI.Scale, row.xMax - x - 30f * UI.Scale, 23f * UI.Scale), subtitle, UI.SharedSty(Theme.Dim, 10));
             DrawMenuIcon(new Rect(row.xMax - 30f * UI.Scale, row.center.y - 9f * UI.Scale, 18f * UI.Scale, 18f * UI.Scale), 3, 180f);
             if (ControlButton(row, new GUIContent("", title), GUIStyle.none)) NavigateTo(target);
         }
@@ -1673,8 +1673,8 @@ namespace UltimateMenu
             Section(I18n.T("Core.personalization"));
             BeginCard();
             float scale = UI.Scale;
-            var sizeStyle = UI.Sty(Theme.Text, 10, false, TextAnchor.MiddleLeft);
-            var scaleStyle = UI.Sty(Theme.Text, 10, true, TextAnchor.MiddleCenter);
+            var sizeStyle = UI.SharedSty(Theme.Text, 10, false, TextAnchor.MiddleLeft);
+            var scaleStyle = UI.SharedSty(Theme.Text, 10, true, TextAnchor.MiddleCenter);
             string sizeLabel = I18n.T("Core.size_label");
             string scaleLabel = _scale.ToString("0.0x");
             float buttonSize = StandardRoundBtnSize;
@@ -1922,7 +1922,7 @@ namespace UltimateMenu
             searchFieldStyle.onActive.textColor = Theme.Text;
             _search = ControlTextField(searchInner, _search, searchFieldStyle, false);
             if (string.IsNullOrEmpty(_search))
-                GUI.Label(searchInner, Caption(I18n.T("Core.search_label")), UI.Sty(UI.SecondaryText, 11, false, TextAnchor.MiddleLeft));
+                GUI.Label(searchInner, Caption(I18n.T("Core.search_label")), UI.SharedSty(UI.SecondaryText, 11, false, TextAnchor.MiddleLeft));
             if (!string.IsNullOrEmpty(_search))
             {
                 Rect xRect = new Rect(searchBg.x + searchBg.width - searchH, searchBg.y, searchH, searchH);
@@ -1932,8 +1932,9 @@ namespace UltimateMenu
             Space(10);
 
             string s = _search.Trim().ToLowerInvariant();
-            var indices = new List<int>();
-            for (int i = 0; i < _pages.Count; i++)
+            bool sortPages = Event.current.type == EventType.Layout || _modOrder == null;
+            var indices = sortPages ? _modOrder = new List<int>() : _modOrder;
+            for (int i = 0; sortPages && i < _pages.Count; i++)
             {
                 var p = _pages[i];
                 string catDisplay = CategoryNames.Get(p.Category).ToLower();
@@ -1943,7 +1944,7 @@ namespace UltimateMenu
                     !catDisplay.Contains(s)) continue;
                 indices.Add(i);
             }
-            indices.Sort((a, b) =>
+            if (sortPages) indices.Sort((a, b) =>
             {
                 int topA = _pages[a].TopPlace, topB = _pages[b].TopPlace;
                 if (topA != topB) return topA == 0 ? 1 : topB == 0 ? -1 : topA.CompareTo(topB);
@@ -1954,8 +1955,10 @@ namespace UltimateMenu
             bool any = indices.Count > 0;
             int shown = 0;
             MenuCategory lastCategory = (MenuCategory)(-1);
+            GUIStyle categoryStyle = null, rowSizeStyle = null, rowStyle = null; // the same for every line
             foreach (int i in indices)
             {
+                if (i >= _pages.Count) break;
                 var p = _pages[i];
 
                 // The mods placed on top stand alone, without a category name.
@@ -1966,7 +1969,7 @@ namespace UltimateMenu
                     {
                         Space(shown > 1 ? 8f : 0f);
                         Color catTitleCol = UI.SecondaryText;
-                        GUILayout.Label(CategoryNames.Get(p.Category), new GUIStyle(GUI.skin.label)
+                        GUILayout.Label(CategoryNames.Get(p.Category), categoryStyle ??= new GUIStyle(GUI.skin.label)
                         {
                             fontSize = UI.Px(10),
                             fontStyle = FontStyle.Normal,
@@ -1987,7 +1990,7 @@ namespace UltimateMenu
                 int leftPadding = Mathf.RoundToInt(44f * UI.Scale);
 
                 Rect rowRect = GUILayoutUtility.GetRect(new GUIContent(pTitleDisplay),
-                    new GUIStyle(GUI.skin.button)
+                    rowSizeStyle ??= new GUIStyle(GUI.skin.button)
                     {
                         fontSize = UI.Px(11),
                         fontStyle = FontStyle.Normal,
@@ -2003,7 +2006,7 @@ namespace UltimateMenu
                 UI.DrawGlass(rowRect, rowBg, Mathf.RoundToInt(MenuStyle.Radius * UI.Scale));
 
                 Color rowText = Theme.Text;
-                var rowStyle = new GUIStyle(GUI.skin.label)
+                rowStyle ??= new GUIStyle(GUI.skin.label)
                 {
                     fontSize = UI.Px(11),
                     fontStyle = FontStyle.Normal,
@@ -2040,16 +2043,16 @@ namespace UltimateMenu
             EndCustomScroll(_scrollModes, outerRect, ref _modesContentH, 2);
         }
 
+        List<int> _modOrder;
         string _drawingPageTitle;
 
         void DrawActivePage(Page page, Rect outerRect)
         {
             string backLabel = I18n.T("Core.vr_back_mods");
-            var titleStyle = UI.Sty(Theme.Text, 22, true);
-            titleStyle.wordWrap = false;
+            var titleStyle = UI.SharedSty(Theme.Text, 22, true, look: UI.OneLine);
             float titleWidth = Mathf.Max(40f, outerRect.width - 195f * UI.Scale);
             string title = I18n.T(page.Title);
-            while (titleStyle.fontSize > 11 && titleStyle.CalcSize(new GUIContent(title)).x > titleWidth) titleStyle.fontSize--;
+            while (titleStyle.fontSize > 11 && titleStyle.CalcSize(new GUIContent(title)).x > titleWidth) titleStyle = UI.SharedSty(Theme.Text, 22, true, look: UI.OneLine, px: titleStyle.fontSize - 1);
             float titleHeight = Mathf.Max(60f * UI.Scale, titleStyle.CalcHeight(new GUIContent(title), titleWidth) + 24f * UI.Scale);
             // Same left and right edges as the cards below (the scrollbar takes 19 units).
             Rect header = new Rect(12f * UI.Scale, 4f * UI.Scale, outerRect.width - 43f * UI.Scale, titleHeight);
@@ -2059,7 +2062,7 @@ namespace UltimateMenu
             if (IconButton(back, 3, backLabel)) NavigateTo(-2);
             Color divider = Theme.Text; divider.a = .18f;
             UI.DrawRounded(new Rect(back.xMax + 7f * UI.Scale, header.center.y - 12f * UI.Scale, UI.Scale, 24f * UI.Scale), divider, 0);
-            titleStyle.padding = new RectOffset(0,0,0,0);
+            titleStyle = UI.SharedSty(Theme.Text, 22, true, look: UI.OneLine | UI.NoPadding, px: titleStyle.fontSize);
             GUI.Label(new Rect(back.xMax + 20f * UI.Scale, header.y, titleWidth, header.height), title, titleStyle);
             Rect toggle = new Rect(header.xMax - 62f * UI.Scale, header.center.y - 13f * UI.Scale, 48f * UI.Scale, 26f * UI.Scale);
             bool enabled = page.Enabled;

@@ -58,7 +58,7 @@ namespace UltimateMenu
             UI.DrawRounded(new Rect(p.x-r,p.y-r,r*2,r*2),color,Mathf.CeilToInt(r));
         }
         static void Text(string text,float x,float y,float w,float h,int size=10)
-            =>GUI.Label(R(x,y,w,h),text,UI.Sty(Ink,size,true,TextAnchor.MiddleCenter));
+            =>GUI.Label(R(x,y,w,h),text,UI.SharedSty(Ink,size,true,TextAnchor.MiddleCenter));
         static Color Fade(Color color,float opacity){color.a*=opacity;return color;}
         static void Link(float x1,float y1,float x2,float y2,Color color)
         {

@@ -35,7 +35,7 @@ namespace UltimateMenu
             if (_supporters.Length == 0) return;
             Section(I18n.T("Core.supporters"));
             BeginCard();
-            var style = UI.Sty(Theme.Text, 11, true, TextAnchor.MiddleLeft);
+            var style = UI.SharedSty(Theme.Text, 11, true, TextAnchor.MiddleLeft);
             foreach (var name in _supporters) EmojiLabel(name, style);
             EndCard();
             Space(10);
@@ -67,9 +67,8 @@ namespace UltimateMenu
                 float numberHeight = UI.Px(20) + 4f * unit;
                 float captionHeight = UI.Px(10) + 6f * unit;
                 float y = card.center.y - (numberHeight + captionHeight) * .5f;
-                var numberStyle = UI.Sty(Theme.Text, 20, true, TextAnchor.MiddleLeft);
-                var captionStyle = UI.Sty(UI.SecondaryText, 10, false, TextAnchor.MiddleLeft);
-                numberStyle.wordWrap = captionStyle.wordWrap = false;
+                var numberStyle = UI.SharedSty(Theme.Text, 20, true, TextAnchor.MiddleLeft, UI.OneLine);
+                var captionStyle = UI.SharedSty(UI.SecondaryText, 10, false, TextAnchor.MiddleLeft, UI.OneLine);
                 GUI.Label(new Rect(x,y,card.xMax-x-10f*unit,numberHeight),(i == 0 ? total : active).ToString(),numberStyle);
                 GUI.Label(new Rect(x,y+numberHeight,card.xMax-x-10f*unit,captionHeight),I18n.T(i == 0 ? "Home.Mods" : "Home.Active"),captionStyle);
             }
@@ -77,7 +76,7 @@ namespace UltimateMenu
             bool hover = donate.Contains(Event.current.mousePosition);
             DrawDonatePulse(donate, 16f * unit, unit);
             UI.DrawGlass(donate,hover ? MenuStyle.Raised : MenuStyle.Surface,Mathf.RoundToInt(16f*unit));
-            var donateStyle = UI.Sty(Theme.Text,9,true,TextAnchor.MiddleCenter);
+            var donateStyle = UI.SharedSty(Theme.Text,9,true,TextAnchor.MiddleCenter);
             float captionWidth = donate.width-8f*unit;
             float donateHeight = donateStyle.CalcHeight(new GUIContent(I18n.T("Core.donate_caption")),captionWidth);
             float heart = Mathf.Clamp(height-donateHeight-18f*unit,16f*unit,34f*unit);

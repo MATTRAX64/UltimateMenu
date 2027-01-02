@@ -74,7 +74,7 @@ namespace UltimateMenu
             {
                 var data = frame.Get<UniversalResourceData>();
                 if (data.isActiveTargetBackBuffer || !data.activeColorTexture.IsValid()) return;
-                var desc = frame.Get<UniversalCameraData>().cameraTargetDescriptor; var half = desc; half.width /= 2; half.height /= 2; Allocate(half);
+                var desc = frame.Get<UniversalCameraData>().cameraTargetDescriptor; var small = desc; int shrink = MenuBlur.Shrink(desc.height); small.width /= shrink; small.height /= shrink; Allocate(small);
                 if (MenuBlur.Material == null) return;
                 MenuBlur.Material.DisableKeyword("UM_STEREO"); MenuBlur.Record(graph, data.activeColorTexture, desc, graph.ImportTexture(_image), false);
                 MarkFrame(frame.Get<UniversalCameraData>().camera);

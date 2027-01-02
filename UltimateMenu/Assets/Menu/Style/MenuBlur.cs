@@ -22,11 +22,17 @@ namespace UltimateMenu
         static readonly int SourceId = Shader.PropertyToID("_UM_BlurSource"), StepId = Shader.PropertyToID("_UM_BlurStep"), ResultId = Shader.PropertyToID("_UM_MenuBlur");
         sealed class BlurData { public Material M; public TextureHandle Source; public Vector4 Step; public int Pass; }
 
-        // Returns the blurred copy of "source" (half size). When "target" is valid the result is written there.
+        // How many times the image is halved.
+        static int Levels(int height) => Mathf.Clamp(Mathf.RoundToInt(Mathf.Log(Mathf.Max(height, 300) / 1080f, 2f) + 2.51f) + _level, 1, 7);
+        // A strong blur stops at a quarter of the size: the last step was nearly half of the work and cannot be seen.
+        static int LastStep(int levels) => levels >= 4 ? 2 : 1;
+        internal static int Shrink(int height) => 1 << LastStep(Levels(height));
+
+        // Returns the blurred copy of "source" (half or quarter size). When "target" is valid the result is written there.
         internal static TextureHandle Record(RenderGraph graph, TextureHandle source, RenderTextureDescriptor desc, TextureHandle target, bool global)
         {
             desc.depthStencilFormat = GraphicsFormat.None; desc.msaaSamples = 1; desc.useDynamicScale = false;
-            int levels = Mathf.Clamp(Mathf.RoundToInt(Mathf.Log(Mathf.Max(desc.height, 300) / 1080f, 2f) + 2.51f) + _level, 1, 7); float width = _level == 0 ? .55f : 1f; // each level halves the image once more
+            int levels = Levels(desc.height), end = LastStep(levels); float width = _level == 0 ? .55f : 1f; // each level halves the image once more
             var sizes = new Vector2Int[levels + 1]; var images = new TextureHandle[levels + 1]; sizes[0] = new Vector2Int(desc.width, desc.height); images[0] = source;
             for (int i = 1; i <= levels; i++)
             {
@@ -34,9 +40,9 @@ namespace UltimateMenu
                 images[i] = last ? target : Texture(graph, desc, sizes[i]); Step(graph, images[i - 1], images[i], sizes[i - 1], width, 0, global && levels == 1);
             }
             TextureHandle result = images[levels];
-            for (int i = levels - 1; i >= 1; i--)
+            for (int i = levels - 1; i >= end; i--)
             {
-                TextureHandle next = i == 1 && target.IsValid() ? target : Texture(graph, desc, sizes[i]); Step(graph, result, next, sizes[i + 1], width, 1, global && i == 1); result = next;
+                TextureHandle next = i == end && target.IsValid() ? target : Texture(graph, desc, sizes[i]); Step(graph, result, next, sizes[i + 1], width, 1, global && i == end); result = next;
             }
             return result;
         }

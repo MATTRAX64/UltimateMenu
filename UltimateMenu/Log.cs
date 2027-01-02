@@ -5,7 +5,7 @@ using UnityEngine.Networking;
 using System.Collections;
 namespace UltimateMenu
 {
-    [BepInPlugin("com.mattrax.ultimatemenu", "UltimateMenu", "1.9.29")]
+    [BepInPlugin("com.mattrax.ultimatemenu", "UltimateMenu", "1.9.31")]
     public class Log : BaseUnityPlugin
     {
         public static Log Instance { get; private set; }

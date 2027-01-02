@@ -11,14 +11,7 @@ namespace UltimateMenu
         {
             if (_drawingPageTitle != null && title == I18n.T(_drawingPageTitle)) return;
             GUILayout.Space(8f * UI.Scale);
-            GUILayout.Label(title.ToUpperInvariant(), new GUIStyle(GUI.skin.label)
-            {
-                fontSize = UI.Px(9),
-                fontStyle = FontStyle.Normal,
-                font = UI.FontFor(true),
-                normal = { textColor = UI.SecondaryText },
-                wordWrap = true
-            });
+            GUILayout.Label(title.ToUpperInvariant(), UI.SharedSty(UI.SecondaryText, 9, true, GUI.skin.label.alignment));
         }
 
         public void BeginCard(Color? bg = null) { MenuStyle.BeginCard(bg); }
@@ -30,7 +23,7 @@ namespace UltimateMenu
         public bool ExpandableHeader(string label, string valueText, bool isOpen, bool centerTitle, bool card = true)
         {
             string id = I18n.IdOf(label);
-            var labelStyle = UI.Sty(Theme.Text, 10, false, centerTitle ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft);
+            var labelStyle = UI.SharedSty(Theme.Text, 10, false, centerTitle ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft);
             float rowH = Mathf.Max(32f * UI.Scale, labelStyle.lineHeight + 8f * UI.Scale);
             Rect headerRect = GUILayoutUtility.GetRect(GUIContent.none, GUIStyle.none, GUILayout.ExpandWidth(true), GUILayout.Height(rowH));
             ScrollToAnchor(label, headerRect.y);
@@ -50,7 +43,7 @@ namespace UltimateMenu
             var arrow = new Rect(headerRect.xMax - arrowSize, headerRect.center.y - arrowSize * .5f, arrowSize, arrowSize);
             UI.DrawChevron(arrow, MenuStyle.Animate("chevron:" + id, isOpen ? 1f : 0f), Theme.Text);
 
-            var valueStyle = UI.Sty(Theme.Dim, 10, true, TextAnchor.MiddleRight);
+            var valueStyle = UI.SharedSty(Theme.Dim, 10, true, TextAnchor.MiddleRight);
             float available = Mathf.Max(0f, arrow.x - 10f * scale - headerRect.x);
             float valueWidth = string.IsNullOrEmpty(valueText) ? 0f :
                 Mathf.Min(available * .5f, valueStyle.CalcSize(new GUIContent(valueText)).x + 4f * scale);
@@ -129,7 +122,7 @@ namespace UltimateMenu
                 {
                     GUI.color = new Color(saved.r, saved.g, saved.b, saved.a * progress);
                     GUI.enabled = enabled && isOpen && progress > .8f;
-                    GUILayout.BeginVertical(new GUIStyle(GUIStyle.none) { padding = new RectOffset(side, side, 0, 0) }, GUILayout.ExpandHeight(false));
+                    GUILayout.BeginVertical(UI.Spaced(0, side, 0), GUILayout.ExpandHeight(false));
                     BeginExpandedContent();
                     drawContent?.Invoke();
                     EndExpandedContent();
@@ -206,7 +199,7 @@ namespace UltimateMenu
             if (Event.current.type != EventType.Repaint || rect.width <= 0f || string.IsNullOrEmpty(text))
                 return;
 
-            var style = new GUIStyle(source) { wordWrap = false, clipping = TextClipping.Clip };
+            var style = UI.SingleLine(source);
             var content = new GUIContent(text.Replace('\r', ' ').Replace('\n', ' '));
             List<(string Text, Texture2D? Texture, float Width)>? runs = null;
             float width = Mathf.Ceil(style.CalcSize(content).x);
@@ -261,7 +254,7 @@ namespace UltimateMenu
                     style.alignment == TextAnchor.MiddleRight ? 1f - progress : progress);
             }
 
-            style.alignment = TextAnchor.MiddleLeft;
+            style = UI.SingleLine(source, left: true);
             GUI.BeginGroup(rect);
             DrawText(new Rect(-offset, 0f, width, rect.height));
             GUI.EndGroup();
@@ -271,8 +264,7 @@ namespace UltimateMenu
         {
             Color baseCol = ResolveBg(bg);
             if (bg == null || bg == TA) tc = MenuStyle.OnAccent;
-            var baseStyle = UI.BtnRoundedS(baseCol, tc ?? Theme.Text, 10, Mathf.RoundToInt(10 * UI.Scale));
-            if(font!=null)baseStyle.font=font;
+            var baseStyle = UI.SharedBtn(baseCol, tc ?? Theme.Text, Mathf.RoundToInt(10 * UI.Scale), font, true, false);
             Rect probe;
             if (w > 0)
             {
@@ -290,11 +282,8 @@ namespace UltimateMenu
             int motionId = GUIUtility.GetControlID(FocusType.Passive);
             float hoverT = MenuStyle.Animate("button:" + motionId, hover ? 1f : 0f);
             Color drawCol = Color.Lerp(baseCol, Color.Lerp(baseCol, Theme.Text, .10f), hoverT);
-            // Its background is removed just below: asking for each color of the fade made a new texture every time.
-            var s = UI.BtnRoundedS(baseCol, tc ?? Theme.Text, 10, Mathf.RoundToInt(10 * UI.Scale));
-            if(font!=null)s.font=font;
-            FitButtonText(s, text, probe.width);
-            MenuStyle.ClearBackground(s);
+            // Only its text: asking for each color of the fade made a new texture every time.
+            var s = UI.FittedBtn(baseCol, tc ?? Theme.Text, Mathf.RoundToInt(10 * UI.Scale), font, true, text, probe.width);
             float pressScale = MenuStyle.PressScale(motionId);
             Rect visual = new Rect(probe.center.x - probe.width * pressScale / 2f, probe.center.y - probe.height * pressScale / 2f, probe.width * pressScale, probe.height * pressScale);
             UI.DrawGlass(visual, drawCol, Mathf.RoundToInt(12f * UI.Scale));
@@ -317,14 +306,13 @@ namespace UltimateMenu
         public bool SmallBtn(string text, Texture2D bg = null, Color? tc = null, bool fit = false)
         {
             if (bg == null || bg == TA) tc = MenuStyle.OnAccent;
-            var s = UI.BtnRoundedS(ResolveBg(bg), tc ?? Theme.Text, 10, Mathf.RoundToInt(8 * UI.Scale));
-            s.wordWrap = false;
+            var s = UI.SharedBtn(ResolveBg(bg), tc ?? Theme.Text, Mathf.RoundToInt(8 * UI.Scale), null, false, false);
             float height = 32f * UI.Scale, share = 40f * UI.Scale;
             float width = Mathf.Max(height, s.CalcSize(new GUIContent(text)).x + 8f * UI.Scale);
             Rect rect = fit
                 ? GUILayoutUtility.GetRect(new GUIContent(text), s, GUILayout.Width(width), GUILayout.Height(height))
                 : GUILayoutUtility.GetRect(new GUIContent(text), s, GUILayout.MinWidth(share), GUILayout.MaxWidth(share), GUILayout.ExpandWidth(true), GUILayout.Height(height));
-            FitButtonText(s, text, rect.width);
+            s = UI.FittedBtn(ResolveBg(bg), tc ?? Theme.Text, Mathf.RoundToInt(8 * UI.Scale), null, false, text, rect.width);
             bool r = ControlButton(rect, text, s);
             if (r) SoundFX.PlaySound("Moyen");
             return r;
@@ -367,7 +355,7 @@ namespace UltimateMenu
 
         public bool Toggle(string label, bool value, float lw = 100f)
         {
-            var labelStyle = UI.Sty(Theme.Text, 10, false, TextAnchor.MiddleLeft);
+            var labelStyle = UI.SharedSty(Theme.Text, 10, false, TextAnchor.MiddleLeft);
             float scale = UI.Scale;
             float rowHeight = Mathf.Max(30f * scale, labelStyle.lineHeight + 4f * scale);
             Rect row = GUILayoutUtility.GetRect(0f, rowHeight, GUILayout.ExpandWidth(true));
@@ -386,7 +374,7 @@ namespace UltimateMenu
         {
             Rect row=GUILayoutUtility.GetRect(GUIContent.none,UI.RowStyle,GUILayout.ExpandWidth(true),GUILayout.Height(Mathf.Max(44f*UI.Scale,UI.Px(10)+20f*UI.Scale)));
             UI.DrawGlass(row,selected?MenuStyle.ActiveSurface:MenuStyle.Surface,Mathf.RoundToInt(12*UI.Scale));
-            var text=UI.Sty(Theme.Text,10,selected,TextAnchor.MiddleLeft);text.richText=false;
+            var text=UI.SharedSty(Theme.Text,10,selected,TextAnchor.MiddleLeft,UI.PlainText);
             GUI.Label(new Rect(row.x+12*UI.Scale,row.y,row.width-50*UI.Scale,row.height),label,text);
             remove=deletable&&IconButton(new Rect(row.xMax-40*UI.Scale,row.center.y-15*UI.Scale,30*UI.Scale,30*UI.Scale),7,I18n.T("Spawner.Delete"));
             if(!deletable&&selected)UI.DrawRounded(new Rect(row.xMax-27*UI.Scale,row.center.y-4*UI.Scale,8*UI.Scale,8*UI.Scale),Theme.Accent,4);
@@ -397,7 +385,7 @@ namespace UltimateMenu
         {
             Rect row=GUILayoutUtility.GetRect(GUIContent.none,UI.RowStyle,GUILayout.ExpandWidth(true),GUILayout.Height(46*UI.Scale));
             UI.DrawGlass(row,MenuStyle.Surface,Mathf.RoundToInt(12*UI.Scale));
-            GUI.Label(new Rect(row.x+14*UI.Scale,row.y,row.width-100*UI.Scale,row.height),label,UI.Sty(Theme.Text,11,true,TextAnchor.MiddleLeft));
+            GUI.Label(new Rect(row.x+14*UI.Scale,row.y,row.width-100*UI.Scale,row.height),label,UI.SharedSty(Theme.Text,11,true,TextAnchor.MiddleLeft));
             remove=IconButton(new Rect(row.xMax-42*UI.Scale,row.center.y-15*UI.Scale,30*UI.Scale,30*UI.Scale),7,I18n.T("Spawner.Delete"));
             bool join=IconButton(new Rect(row.xMax-80*UI.Scale,row.center.y-15*UI.Scale,30*UI.Scale,30*UI.Scale),3,I18n.T("Rooms.Join"),180f);
             return ControlButton(new Rect(row.x,row.y,row.width-84*UI.Scale,row.height),new GUIContent("",label),GUIStyle.none)||join;
@@ -408,7 +396,7 @@ namespace UltimateMenu
         {
             Rect row=GUILayoutUtility.GetRect(GUIContent.none,UI.RowStyle,GUILayout.ExpandWidth(true),GUILayout.Height(Mathf.Max(40f*UI.Scale,UI.Px(10)+18f*UI.Scale)));
             UI.DrawGlass(row,MenuStyle.Surface,Mathf.RoundToInt(12*UI.Scale));
-            var text=UI.Sty(Theme.Text,10,true,TextAnchor.MiddleLeft);text.richText=false;text.wordWrap=false;text.clipping=TextClipping.Clip;
+            var text=UI.SharedSty(Theme.Text,10,true,TextAnchor.MiddleLeft,UI.PlainText|UI.OneLine|UI.Cut);
             GUI.Label(new Rect(row.x+12*UI.Scale,row.y,row.width-56*UI.Scale,row.height),label,text);
             bool plus=IconButton(new Rect(row.xMax-38*UI.Scale,row.center.y-14*UI.Scale,28*UI.Scale,28*UI.Scale),6,label);
             return ControlButton(new Rect(row.x,row.y,row.width-42*UI.Scale,row.height),new GUIContent("",label),GUIStyle.none)||plus;
@@ -425,7 +413,7 @@ namespace UltimateMenu
             float height=Mathf.Max(44f*UI.Scale,UI.Px(10)+20f*UI.Scale);
             Rect row=GUILayoutUtility.GetRect(GUIContent.none,UI.RowStyle,GUILayout.ExpandWidth(true),GUILayout.Height(height));
             UI.DrawGlass(row,selected?MenuStyle.ActiveSurface:MenuStyle.Surface,Mathf.RoundToInt(12f*UI.Scale));
-            var style=UI.Sty(Theme.Text,10,false,TextAnchor.MiddleLeft);style.richText=false;
+            var style=UI.SharedSty(Theme.Text,10,false,TextAnchor.MiddleLeft,UI.PlainText);
             GUI.Label(new Rect(row.x+12f*UI.Scale,row.y,row.width-80f*UI.Scale,row.height),label,style);
             DrawSwitchAt(new Rect(row.xMax-56f*UI.Scale,row.center.y-12f*UI.Scale,44f*UI.Scale,24f*UI.Scale),selected);
             bool click=ControlButton(row,new GUIContent("",label),GUIStyle.none);
@@ -449,7 +437,6 @@ namespace UltimateMenu
         }
         float LabelColumn(string label, GUIStyle style)
         {
-            style.wordWrap = false;
             if (Event.current.type == EventType.Layout)
                 _labelColumnNext = Mathf.Max(_labelColumnNext, Mathf.Min(Mathf.Ceil(style.CalcSize(new GUIContent(label)).x) + 10f * UI.Scale, _rect.width * .46f));
             return Mathf.Max(150f * UI.Scale, _labelColumn);
@@ -458,8 +445,8 @@ namespace UltimateMenu
         public float Slider(string label, float val, float min, float max, string fmt = "0.0", float lw = 90f)
         {
             GUILayout.BeginHorizontal();
-            var labelStyle = UI.Sty(Theme.Text, 10, false, TextAnchor.MiddleLeft);
-            var valueStyle = UI.Sty(Theme.Text, 10, false, TextAnchor.MiddleRight);
+            var labelStyle = UI.SharedSty(Theme.Text, 10, false, TextAnchor.MiddleLeft, UI.OneLine);
+            var valueStyle = UI.SharedSty(Theme.Text, 10, false, TextAnchor.MiddleRight);
             float rowH = Mathf.Max(28f * UI.Scale, labelStyle.lineHeight + 4f * UI.Scale);
             float column = LabelColumn(label, labelStyle);
             Rect labelRect = GUILayoutUtility.GetRect(column, rowH, GUILayout.Width(column));
@@ -474,13 +461,13 @@ namespace UltimateMenu
         public int IntSlider(string label, int val, int min, int max, float lw = 90f)
         {
             GUILayout.BeginHorizontal();
-            var labelStyle = UI.Sty(Theme.Text, 10, false, TextAnchor.MiddleLeft);
+            var labelStyle = UI.SharedSty(Theme.Text, 10, false, TextAnchor.MiddleLeft, UI.OneLine);
             float rowH = Mathf.Max(28f * UI.Scale, labelStyle.lineHeight + 4f * UI.Scale);
             float column = LabelColumn(label, labelStyle);
             Rect labelRect = GUILayoutUtility.GetRect(column, rowH, GUILayout.Width(column));
             DrawSingleLineLabel(labelRect, label, labelStyle);
             int value = Mathf.RoundToInt(DrawStyledSlider(val, min, max, label, true, rowH));
-            GUI.Label(GUILayoutUtility.GetRect(70f * UI.Scale, rowH, GUILayout.Width(70f * UI.Scale)), value.ToString(), UI.Sty(Theme.Text, 10, false, TextAnchor.MiddleRight));
+            GUI.Label(GUILayoutUtility.GetRect(70f * UI.Scale, rowH, GUILayout.Width(70f * UI.Scale)), value.ToString(), UI.SharedSty(Theme.Text, 10, false, TextAnchor.MiddleRight));
             GUILayout.EndHorizontal();
             return Mathf.RoundToInt(value);
         }
@@ -556,8 +543,7 @@ namespace UltimateMenu
         public void StatusPill(string text, bool active)
         {
             Color color = active ? Theme.Green : UI.SecondaryText;
-            var style = UI.Sty(color, 11, true);
-            style.wordWrap = false;
+            var style = UI.SharedSty(color, 11, true, look: UI.OneLine);
             float dot = 8f * UI.Scale, left = dot + 10f * UI.Scale;
             float width = Mathf.Ceil(style.CalcSize(new GUIContent(text)).x) + left, height = Mathf.Max(26f * UI.Scale, style.lineHeight + 6f * UI.Scale);
             Rect row = GUILayoutUtility.GetRect(Mathf.Min(width, 160f * UI.Scale), width, height, height);
@@ -569,8 +555,8 @@ namespace UltimateMenu
         {
             float scale = UI.Scale, width = 130f * scale;
             Rect row = GUILayoutUtility.GetRect(0f, 34f * scale, GUILayout.ExpandWidth(true));
-            DrawSingleLineLabel(new Rect(row.x, row.y, row.width - width - 8f * scale, row.height), name, UI.Sty(Theme.Text, 10));
-            var s = UI.BtnRoundedS(Theme.BG3, Theme.Accent, 10, Mathf.RoundToInt(8 * scale));
+            DrawSingleLineLabel(new Rect(row.x, row.y, row.width - width - 8f * scale, row.height), name, UI.SharedSty(Theme.Text, 10));
+            var s = UI.SharedBtn(Theme.BG3, Theme.Accent, Mathf.RoundToInt(8 * scale), null, true, false);
             bool r = ControlButton(new Rect(row.xMax - width, row.center.y - 14f * scale, width, 28f * scale), KeyLayout.Display(current), s);
             if (r) SoundFX.PlaySound("Moyen");
             return r;
@@ -605,7 +591,7 @@ namespace UltimateMenu
             if (Event.current.type == EventType.Repaint) _textAreaWidth = rect.width;
             string result = ControlTextField(rect, val, s, multiline: true);
             if (string.IsNullOrEmpty(result) && !string.IsNullOrEmpty(hint))
-                DrawSingleLineLabel(new Rect(rect.x + 10f, rect.y + pad, rect.width - 20f, s.lineHeight), Caption(hint), UI.Sty(Theme.Dim, 10));
+                DrawSingleLineLabel(new Rect(rect.x + 10f, rect.y + pad, rect.width - 20f, s.lineHeight), Caption(hint), UI.SharedSty(Theme.Dim, 10));
             return result;
         }
 
@@ -615,7 +601,7 @@ namespace UltimateMenu
             Rect rect = GUILayoutUtility.GetRect(GUIContent.none, s, w > 0 ? GUILayout.Width(w * UI.Scale) : GUILayout.ExpandWidth(true), GUILayout.Height(32f * UI.Scale));
             string result = ControlTextField(rect, val, s);
             if (string.IsNullOrEmpty(result) && !string.IsNullOrEmpty(hint))
-                DrawSingleLineLabel(new Rect(rect.x + 10f, rect.y, rect.width - 20f, rect.height), Caption(hint), UI.Sty(Theme.Dim, 10));
+                DrawSingleLineLabel(new Rect(rect.x + 10f, rect.y, rect.width - 20f, rect.height), Caption(hint), UI.SharedSty(Theme.Dim, 10));
             return result;
         }
 
@@ -640,9 +626,9 @@ namespace UltimateMenu
             for(int i=0;i<labels.Length;i++)
             {
                 Rect button=new Rect(frame.x+pad+width*(i%columns),frame.y+pad+(cellHeight+gap)*(i/columns),width,cellHeight);
-                var style=UI.Sty(i==cur?MenuStyle.OnAccent:Theme.Text,10,i==cur,TextAnchor.MiddleCenter);
-                style.wordWrap=false;style.padding=new RectOffset(0,0,0,0);
-                while(style.fontSize>10 && style.CalcSize(new GUIContent(labels[i])).x>button.width-12f*UI.Scale)style.fontSize--;
+                Color ink=i==cur?MenuStyle.OnAccent:Theme.Text;
+                var style=UI.SharedSty(ink,10,i==cur,TextAnchor.MiddleCenter,UI.OneLine|UI.NoPadding);
+                while(style.fontSize>10 && style.CalcSize(new GUIContent(labels[i])).x>button.width-12f*UI.Scale)style=UI.SharedSty(ink,10,i==cur,TextAnchor.MiddleCenter,UI.OneLine|UI.NoPadding,style.fontSize-1);
                 GUI.Label(button,labels[i],style);
                 if(ControlButton(button,new GUIContent("",labels[i]),GUIStyle.none)){result=i;SoundFX.PlaySound("Moyen");}
             }
@@ -659,11 +645,11 @@ namespace UltimateMenu
         // Name on the left, value on the right, like every other row.
         public void InfoRow(string k, string v, float kw = 110f, Color? valueColor = null)
         {
-            var nameStyle = UI.Sty(Theme.Dim, 10); nameStyle.wordWrap = false;
+            var nameStyle = UI.SharedSty(Theme.Dim, 10, look: UI.OneLine);
             Rect row = GUILayoutUtility.GetRect(0f, Mathf.Max(26f * UI.Scale, nameStyle.lineHeight + 6f * UI.Scale), GUILayout.ExpandWidth(true));
             float name = Mathf.Min(Mathf.Ceil(nameStyle.CalcSize(new GUIContent(Caption(k))).x) + 2f, row.width * .6f);
             DrawSingleLineLabel(new Rect(row.x, row.y, name, row.height), Caption(k), nameStyle);
-            DrawSingleLineLabel(new Rect(row.x + name + 10f * UI.Scale, row.y, row.width - name - 10f * UI.Scale, row.height), v, UI.Sty(valueColor ?? Theme.Text, 10, true, TextAnchor.MiddleRight));
+            DrawSingleLineLabel(new Rect(row.x + name + 10f * UI.Scale, row.y, row.width - name - 10f * UI.Scale, row.height), v, UI.SharedSty(valueColor ?? Theme.Text, 10, true, TextAnchor.MiddleRight));
         }
 
     }

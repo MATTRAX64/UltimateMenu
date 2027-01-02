@@ -19,7 +19,7 @@ namespace UltimateMenu
         internal static Color Input => Color.Lerp(Theme.BG2, Light ? Color.white : Color.black, .18f);
         internal static Color ActiveSurface => Color.Lerp(Surface, Theme.Accent, .13f);
 
-        sealed class Motion { public float value; public int frame = -1; }
+        sealed class Motion { public float value, time; public int frame = -1; }
         static readonly Dictionary<string, Motion> Motions = new Dictionary<string, Motion>();
         static readonly Dictionary<int, float> Pulses = new Dictionary<int, float>();
         internal static void Pulse(int id) { if (FastInterface) return; if (Pulses.Count > 512) Pulses.Clear(); Pulses[id] = Time.unscaledTime; }
@@ -41,12 +41,14 @@ namespace UltimateMenu
             if (!Motions.TryGetValue(key, out var motion))
             {
                 if (Motions.Count > 1024) Motions.Clear();
-                motion = new Motion { value = target }; Motions[key] = motion;
+                motion = new Motion { value = target, time = Time.unscaledTime }; Motions[key] = motion;
             }
             if (Event.current.type == EventType.Repaint && motion.frame != Time.frameCount)
             {
                 motion.frame = Time.frameCount;
-                motion.value = Mathf.Lerp(motion.value, target, 1f-Mathf.Exp(-speed*Mathf.Min(Time.unscaledDeltaTime,.05f)));
+                // Since it was last drawn: in VR the menu is not drawn again on every frame.
+                float passed = Mathf.Min(Time.unscaledTime-motion.time,.05f); motion.time = Time.unscaledTime;
+                motion.value = Mathf.Lerp(motion.value, target, 1f-Mathf.Exp(-speed*passed));
                 if (Mathf.Abs(motion.value-target)<.001f) motion.value=target;
             }
             return motion.value;
@@ -57,13 +59,9 @@ namespace UltimateMenu
         {
             int id = GUIUtility.GetControlID(FocusType.Passive);
             CardStack.Push(id);
-            var layout = UI.CardRoundedS(fill ?? Surface, Mathf.RoundToInt(Radius*UI.Scale));
-            if (Cards.TryGetValue(id,out var cached))
-            {
-                UI.DrawGlass(cached, fill ?? Surface, Mathf.RoundToInt(Radius*UI.Scale));
-                layout.normal.background = null;
-            }
-            GUILayout.BeginVertical(layout);
+            bool known = Cards.TryGetValue(id,out var cached);
+            if (known) UI.DrawGlass(cached, fill ?? Surface, Mathf.RoundToInt(Radius*UI.Scale));
+            GUILayout.BeginVertical(UI.SharedCard(fill ?? Surface, Mathf.RoundToInt(Radius*UI.Scale), known));
         }
         internal static void EndCard()
         {

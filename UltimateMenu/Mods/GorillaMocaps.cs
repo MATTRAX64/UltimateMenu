@@ -33,6 +33,7 @@ namespace UltimateMenu
         private static readonly Quaternion CameraRotationOffset = Quaternion.Euler(0f, 180f, 90f);
         public bool originSet;
         private Vector3 _originPos;
+        private bool _originOnMap;
         private GameObject? _originMarker;
         private bool _autoOriginDone;
         // Real time of the take, frame after frame.
@@ -69,6 +70,7 @@ namespace UltimateMenu
         void Awake() { Instance = this;
             sampleRate = NearestRate(MenuPrefs.GetFloat("MUM_MocapSampleRate", 72f));
             cameraSelected = MenuPrefs.GetInt("MUM_MocapCameraSelected", 1) == 1;
+            _originOnMap = MenuPrefs.GetInt("MUM_MocapOriginMap", 0) == 1;
             CreateDataFolder(); EnsureBlenderAssetExtracted(); }
         static int NearestRate(float wanted)
         {
@@ -175,11 +177,13 @@ namespace UltimateMenu
         {
             var rig = VRRig.LocalRig;
             if (rig == null) { SetStatus(I18n.T("Mocap.PlayerNotFound")); return; }
-            _originPos = rig.transform.position;
+            // On the map: the zero of the game world, so the take stands where the imported map stands.
+            MocapSpace.OnMap = _originOnMap;
+            _originPos = _originOnMap ? Vector3.zero : rig.transform.position;
             if (_originMarker != null) Destroy(_originMarker);
             _originMarker = BuildOriginGizmo();
             _originMarker.transform.position = _originPos;
-            _originMarker.transform.rotation = Quaternion.identity;
+            _originMarker.transform.rotation = MocapSpace.Turn;
             _originMarker.SetActive(recording);
             originSet = true;
             _autoOriginDone = true;
@@ -230,8 +234,8 @@ namespace UltimateMenu
         }
 
         // Expresses recorded positions relative to the chosen origin when one is set.
-        Vector3 ApplyOrigin(Vector3 worldPos) => originSet ? worldPos - _originPos : worldPos;
-        Quaternion RelativeToOrigin(Quaternion worldRot) => worldRot;
+        Vector3 ApplyOrigin(Vector3 worldPos) => originSet ? MocapSpace.Turn * (worldPos - _originPos) : worldPos;
+        Quaternion RelativeToOrigin(Quaternion worldRot) => originSet ? MocapSpace.Turn * worldRot : worldRot;
 
         public void StartRecording()
         {
@@ -465,7 +469,7 @@ namespace UltimateMenu
         {
             var sb = new StringBuilder();
             sb.Append('#').Append("2.1.9").Append('$').Append(data.framerate).Append('$').Append(data.name).Append('$').Append(data.color.ToString()).Append('$').Append(data.startTime).Append('$').Append(data.lastSeenTime).Append('$').Append(data.isCamera ? "camera" : "player").Append('\n');
-            sb.Append('#').Append("room=").Append(PhotonInRoom() ? PhotonRoomName() : "Hors ligne").Append('$').Append("date=").Append(DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss")).Append('$').Append("origin=").Append(originSet ? "1" : "0").Append('\n');
+            sb.Append('#').Append("room=").Append(PhotonInRoom() ? PhotonRoomName() : "Hors ligne").Append('$').Append("date=").Append(DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss")).Append('$').Append("origin=").Append(originSet ? _originOnMap ? "map" : "1" : "0").Append('\n');
             foreach(var appearance in data.appearance)
             {
                 sb.Append("#appearance$").Append(appearance.Sample).Append('$')
@@ -556,7 +560,15 @@ namespace UltimateMenu
             ui.Label(I18n.T("Mocap.FPSHint"),Theme.Text,9);
             ui.EndCard();
 
-            // 4) the files
+            // 4) where the zero of the take is
+            ui.Section(I18n.T("Mocap.Origin"));
+            ui.BeginCard();
+            int origin=ui.ModePicker(new[]{I18n.T("Mocap.OriginCurrent"),I18n.T("Mocap.OriginMap")},_originOnMap?1:0,2);
+            if(origin!=(_originOnMap?1:0)&&!recording&&!_isSaving){_originOnMap=origin==1;MenuPrefs.SetInt("MUM_MocapOriginMap",origin);}
+            ui.Label(I18n.T(_originOnMap?"Mocap.OriginMapHint":"Mocap.OriginAuto"),Theme.Text,9);
+            ui.EndCard();
+
+            // 5) the files
             if(_sFiles.Length>0)
             {
                 ui.Section(I18n.T("Mocap.LastExported"));
@@ -573,6 +585,15 @@ namespace UltimateMenu
             if (_originMarker != null) Destroy(_originMarker);
             if (_isSaving) UnityEngine.Rendering.AsyncGPUReadback.WaitAllRequests(); // the save waits for these pictures
         }
+    }
+
+    // Where the zero of a take is, and which way it faces.
+    internal static class MocapSpace
+    {
+        internal static bool OnMap;
+        // FBX and glTF maps arrive in Blender turned half round compared with a take: turn the take the same way.
+        internal static Quaternion Turn => OnMap ? new Quaternion(0f, 1f, 0f, 0f) : Quaternion.identity;
+        internal static Matrix4x4 From(Vector3 origin) => Matrix4x4.Rotate(Turn) * Matrix4x4.Translate(-origin);
     }
 
     // What is written in a recording.
@@ -701,7 +722,7 @@ namespace UltimateMenu
             if(Time.unscaledTime>=_nextCheck){_nextCheck=Time.unscaledTime+CheckEvery;SelectState();}
             var snapshot=_snapshots[_state];var state=_timeline.states[_state];
             _writer.Write(sample);_writer.Write(_state);_writer.Write(state.nodes.Length);
-            var toOrigin=Matrix4x4.Translate(-_origin);
+            var toOrigin=MocapSpace.From(_origin);
             foreach(var node in _nodes[_state])
             {
                 var matrix=node!=null?toOrigin*node.localToWorldMatrix:Matrix4x4.identity;
@@ -984,7 +1005,7 @@ namespace UltimateMenu
                 LiveNodes[PathOf(node,root)]=node;
                 _manifest.skeleton.Add(new Node{
                 path=PathOf(node,root),parent=node==root?"":PathOf(node.parent,root),position=node.localPosition,
-                rotation=node.localRotation,scale=node.localScale,matrix=Matrix(Matrix4x4.Translate(-origin)*node.localToWorldMatrix)});
+                rotation=node.localRotation,scale=node.localScale,matrix=Matrix(MocapSpace.From(origin)*node.localToWorldMatrix)});
             }
             int index=0;
             foreach(var renderer in renderers)
@@ -1006,7 +1027,7 @@ namespace UltimateMenu
                     }
                     var item=new Item{name=renderer.name,path=PathOf(renderer.transform,root),attachment=attach,
                         kind=body?"body":"cosmetic",geometry=directory+"/Mesh.json",preview=directory+"/Model.obj",
-                        matrix=Matrix(Matrix4x4.Translate(-origin)*renderer.localToWorldMatrix)};
+                        matrix=Matrix(MocapSpace.From(origin)*renderer.localToWorldMatrix)};
                     Geometry geometry;
                     if(skin!=null)
                     {
@@ -1045,10 +1066,10 @@ namespace UltimateMenu
                         geometry.shapes=shapes.ToArray();item.blendShapes=shapes.Select(shape=>shape.index).ToArray();
                     }
                     item.materials=Materials(renderer,geometry);
-                    var world=renderer.localToWorldMatrix;
+                    var world=MocapSpace.From(origin)*renderer.localToWorldMatrix;
                     Text(directory+"/Materials.mtl",()=>MakeMtl(item.materials));
                     Text(item.geometry,()=>Json(geometry));
-                    Text(item.preview,()=>Obj(geometry,world,origin));
+                    Text(item.preview,()=>Obj(geometry,world));
                     _manifest.items.Add(item);
                     LiveItems[item.path]=renderer;
                     LiveMaterials[item.path]=renderer.sharedMaterials;
@@ -1411,14 +1432,14 @@ namespace UltimateMenu
             }
             return text.ToString();
         }
-        static string Obj(Geometry geometry,Matrix4x4 world,Vector3 origin)
+        static string Obj(Geometry geometry,Matrix4x4 world)
         {
             var text=new StringBuilder("# Mocap posed snapshot, Blender coordinates, metres\nmtllib Materials.mtl\n");
             float determinant=world.m00*(world.m11*world.m22-world.m12*world.m21)-world.m01*(world.m10*world.m22-world.m12*world.m20)+world.m02*(world.m10*world.m21-world.m11*world.m20);
             bool reverse=determinant>=0f;
             foreach(var vertex in geometry.vertices)
             {
-                var v=world.MultiplyPoint3x4(vertex)-origin;
+                var v=world.MultiplyPoint3x4(vertex);
                 text.Append("v ").Append(Number(v.x)).Append(' ').Append(Number(v.z)).Append(' ').Append(Number(v.y)).Append('\n');
             }
             bool uv=geometry.uv.Length==geometry.vertices.Length;
